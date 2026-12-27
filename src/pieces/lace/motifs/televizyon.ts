@@ -1,7 +1,7 @@
 import { type Motif, type Point, THREAD, arc } from '../yarn'
 
 const S = Math.SQRT1_2
-const ROWS = 8 // little squares along each sloping side
+const ROWS = 7 // little squares along each sloping side
 const CELL = Math.SQRT2 / ROWS
 const W = THREAD * 1.2
 

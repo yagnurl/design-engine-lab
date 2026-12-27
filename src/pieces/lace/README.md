@@ -5,7 +5,7 @@ Türkiye'de pek çok evde televizyonun üstü, kullanılmadığında üçgen bir
 ## Nasıl davranır
 
 - Dantel elle tutulur. Biraz çekip bırakırsan yerine döner, daha çok çekersen ilmek ilmek kapaktan kayıp eline gelir.
-- Elinden bırakınca klavyenin üstüne düşer. Kapağın üst kenarına yakın bırakırsan yerine oturur.
+- Elinden bırakınca bilgisayarın tabanına düşer. Kapağın üst kenarına yakın bırakırsan yerine oturur.
 - 4 saniye dokunulmazsa düştüğü yerden kalkıp ekranı yeniden örter, menü çubuğu ve dock kaybolur.
 - Fare üstünden geçerken dantel hafifçe kıpırdar.
 - "Tam ekran" ekran koruyucunun kendisini gösterir. Esc ile çıkılır.

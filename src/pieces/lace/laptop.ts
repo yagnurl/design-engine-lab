@@ -1,10 +1,9 @@
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export const LID = { width: 5.2, height: 3.42, depth: 0.075, tilt: 0.2 }
 /** Height of the lid's hinge above the desk. */
 export const HINGE = 0.16
-export const DECK = { length: 3.5, height: 0.17 }
+export const DECK = { width: 5.34, length: 1.3, height: 0.17 }
 export const SCREEN = { width: 4.96, height: 3.1, y: 1.755 }
 
 const slab = (w: number, h: number, r: number, depth: number, bevel: number) => {
@@ -89,9 +88,16 @@ function drawDesktop(c: CanvasRenderingContext2D, w: number, h: number, chrome: 
   c.roundRect(left, top, dock, size + pad * 2, h * 0.026)
   c.fill()
   icons.forEach((color, i) => {
+    const x = left + pad + i * (size + pad)
     c.fillStyle = color
     c.beginPath()
-    c.roundRect(left + pad + i * (size + pad), top + pad, size, size, size * 0.24)
+    c.roundRect(x, top + pad, size, size, size * 0.24)
+    c.fill()
+    const gloss = c.createLinearGradient(0, top + pad, 0, top + pad + size)
+    gloss.addColorStop(0, 'rgba(255, 255, 255, 0.32)')
+    gloss.addColorStop(0.55, 'rgba(255, 255, 255, 0)')
+    gloss.addColorStop(1, 'rgba(0, 0, 0, 0.16)')
+    c.fillStyle = gloss
     c.fill()
   })
 }
@@ -148,45 +154,96 @@ export function createLaptop() {
   shade.receiveShadow = true
   lid.add(asleep, awake, shade)
 
-  // Deck
-  const deck = add(root, slab(LID.width, DECK.length, 0.15, 0.14, 0.02), aluminium)
-  deck.rotation.x = -Math.PI / 2
-  deck.position.set(0, 0.01, 1.78)
-  const well = add(root, new THREE.ShapeGeometry(roundedRect(4.5, 1.72, 0.05)), black)
-  well.rotation.x = -Math.PI / 2
-  well.position.set(0, 0.152, 1.12)
-  well.castShadow = false
-  const rows = [14, 14, 14, 13, 12, 9]
-  const keys = new THREE.InstancedMesh(
-    new RoundedBoxGeometry(1, 0.03, 0.25, 2, 0.012),
-    new THREE.MeshStandardMaterial({ color: '#1b1d21', roughness: 0.6 }),
-    rows.reduce((a, b) => a + b),
+  const notch = add(lid, new THREE.ShapeGeometry(roundedRect(0.46, 0.12, 0.035)), black)
+  notch.position.set(0, SCREEN.y + SCREEN.height / 2 - 0.045, 0.002)
+  notch.castShadow = false
+
+  // The base is seen almost edge on, so it is painted like a product shot instead of lit.
+  const flat = (map: THREE.Texture, transparent = false) =>
+    new THREE.MeshBasicMaterial({ map, toneMapped: false, transparent, depthWrite: !transparent })
+
+  const front = new THREE.Shape()
+  const half = DECK.width / 2
+  front.moveTo(-half, DECK.height)
+  front.lineTo(half, DECK.height)
+  front.lineTo(half, 0.085)
+  front.quadraticCurveTo(half - 0.02, 0.012, half - 0.3, 0.008)
+  front.lineTo(-half + 0.3, 0.008)
+  front.quadraticCurveTo(-half + 0.02, 0.012, -half, 0.085)
+  front.closePath()
+  const face = new THREE.ShapeGeometry(front, 24)
+  const uv = face.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / DECK.width + 0.5, uv.getY(i) / DECK.height)
+  const metal = new THREE.Mesh(
+    face,
+    flat(
+      paint(1024, 64, (c) => {
+        const down = c.createLinearGradient(0, 0, 0, 64)
+        down.addColorStop(0, '#f6f7f8')
+        down.addColorStop(0.16, '#d4d6da')
+        down.addColorStop(0.72, '#b9bcc1')
+        down.addColorStop(1, '#73767c')
+        c.fillStyle = down
+        c.fillRect(0, 0, 1024, 64)
+        // The ends curve away from the light.
+        const across = c.createLinearGradient(0, 0, 1024, 0)
+        across.addColorStop(0, 'rgba(60, 62, 70, 0.5)')
+        across.addColorStop(0.06, 'rgba(60, 62, 70, 0)')
+        across.addColorStop(0.94, 'rgba(60, 62, 70, 0)')
+        across.addColorStop(1, 'rgba(60, 62, 70, 0.5)')
+        c.fillStyle = across
+        c.fillRect(0, 0, 1024, 64)
+        // The dip your thumb opens the lid with.
+        c.fillStyle = '#9a9da3'
+        c.beginPath()
+        c.roundRect(512 - 78, -20, 156, 46, 18)
+        c.fill()
+      }),
+    ),
   )
-  keys.receiveShadow = true
-  const m = new THREE.Matrix4()
-  let k = 0
-  rows.forEach((count, r) => {
-    const gap = 0.035
-    // The bottom row has one long space bar in the middle.
-    const units = Array.from({ length: count }, (_, i) => (r === 5 && i === 4 ? 5 : 1) as number)
-    const unit = (4.42 - gap * (count - 1)) / units.reduce((a, b) => a + b, 0)
-    let x = -2.21
-    for (const u of units) {
-      const w = unit * u
-      m.makeScale(w, 1, 1).setPosition(x + w / 2, 0.162, 0.41 + r * 0.284)
-      keys.setMatrixAt(k++, m)
-      x += w + gap
-    }
-  })
-  root.add(keys)
-  const pad = add(
-    root,
-    new THREE.ShapeGeometry(roundedRect(1.9, 1.15, 0.07)),
-    new THREE.MeshStandardMaterial({ color: '#cbced2', metalness: 0.5, roughness: 0.5 }),
+  metal.position.z = DECK.length
+  root.add(metal)
+
+  const topFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(DECK.width, DECK.length).rotateX(-Math.PI / 2),
+    flat(
+      paint(8, 128, (c) => {
+        const back = c.createLinearGradient(0, 0, 0, 128)
+        back.addColorStop(0, '#8f9298')
+        back.addColorStop(0.3, '#c3c6cb')
+        back.addColorStop(1, '#e4e6e9')
+        c.fillStyle = back
+        c.fillRect(0, 0, 8, 128)
+      }),
+    ),
   )
-  pad.rotation.x = -Math.PI / 2
-  pad.position.set(0, 0.152, 2.74)
-  pad.castShadow = false
+  topFace.position.set(0, DECK.height - 0.002, DECK.length / 2)
+  const onDeck = new THREE.Mesh(
+    new THREE.PlaneGeometry(DECK.width, DECK.length).rotateX(-Math.PI / 2),
+    new THREE.ShadowMaterial({ color: '#25262c', opacity: 0.22 }),
+  )
+  onDeck.position.set(0, DECK.height, DECK.length / 2)
+  onDeck.receiveShadow = true
+  root.add(topFace, onDeck)
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(DECK.width * 1.12, 0.34),
+    flat(
+      paint(512, 64, (c) => {
+        c.translate(256, 16)
+        c.scale(8, 1)
+        const soft = c.createRadialGradient(0, 0, 0, 0, 0, 32)
+        soft.addColorStop(0, 'rgba(40, 38, 34, 0.34)')
+        soft.addColorStop(0.6, 'rgba(40, 38, 34, 0.12)')
+        soft.addColorStop(1, 'rgba(40, 38, 34, 0)')
+        c.fillStyle = soft
+        c.fillRect(-32, -16, 64, 48)
+      }),
+      true,
+    ),
+  )
+  shadow.position.set(0, -0.075, DECK.length - 0.01)
+  root.add(shadow)
 
   return {
     root,
@@ -197,6 +254,17 @@ export function createLaptop() {
       asleep.material.color.setScalar(dim)
     },
   }
+}
+
+function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  draw(canvas.getContext('2d')!)
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.anisotropy = 8
+  return map
 }
 
 function roundedRect(w: number, h: number, r: number) {

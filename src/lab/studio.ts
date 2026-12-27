@@ -108,8 +108,8 @@ export function createStudio(host: HTMLElement, onResize: () => void) {
       const h = host.clientHeight
       const at = (f: number, size: number) =>
         Math.min(size - size / scale, Math.max(0, f * size - size / scale / 2))
+      // Takes effect on the next __step, and on pointer tests straight away.
       camera.setViewOffset(w, h, at(x, w), at(y, h), w / scale, h / scale)
-      renderer.render(scene, camera)
     }
 
   return {

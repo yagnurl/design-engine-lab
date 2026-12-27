@@ -1,12 +1,12 @@
 import * as THREE from 'three'
-import { clamp, prefersReducedMotion, runLoop, smooth } from '../../lab/motion'
+import { clamp, isCapturing, prefersReducedMotion, runLoop, smooth } from '../../lab/motion'
 import { type View, createStudio } from '../../lab/studio'
 import { Cloth } from './cloth'
 import { DECK, HINGE, LID, SCREEN, createLaptop } from './laptop'
 import { BOUNDS, type Motif, crochet } from './yarn'
 
-const SIZE = 1.55 // world size of one lace unit
-const COLS = 36
+const SIZE = 1.2 // world size of one lace unit
+const COLS = 32
 const PITCH = ((BOUNDS.right - BOUNDS.left) * SIZE) / COLS
 const ROWS = Math.ceil(((BOUNDS.bottom - BOUNDS.top) * SIZE) / PITCH)
 const GATHER = 0.935 // the top edge is laid slightly loose, which makes the folds
@@ -33,13 +33,6 @@ export function mountLace(
   studio.scene.add(root)
   root.updateMatrixWorld(true)
 
-  const table = new THREE.Mesh(
-    new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2),
-    new THREE.ShadowMaterial({ color: '#4a463f', opacity: 0.09 }),
-  )
-  table.receiveShadow = true
-  studio.scene.add(table)
-
   studio.key.position.set(-3.6, 7.2, 7.5)
   studio.key.target.position.set(0, 1.6, 0.6)
   studio.key.shadow.radius = 5
@@ -48,12 +41,12 @@ export function mountLace(
   Object.assign(studio.key.shadow.camera, { left: -3.9, right: 3.9, top: 3.4, bottom: -3.4, near: 2, far: 18 })
 
   // --- Views ---------------------------------------------------------------
-  const elevation = 0.12
+  const elevation = 0.055
   const desk: View = {
-    target: new THREE.Vector3(0, 1.45, 0.7),
+    target: new THREE.Vector3(0, 1.72, 0.7),
     from: new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)),
-    width: 7.4,
-    height: 7.6,
+    width: 7,
+    height: 6.6,
     fit: 'contain',
   }
   const saver: View = {
@@ -215,7 +208,7 @@ export function mountLace(
   }
 
   // --- The hand ------------------------------------------------------------
-  const HOLD = 0.17 // radius of cloth gathered between the fingers
+  const HOLD = 0.14 // radius of cloth gathered between the fingers
   /** Points in the hand, with where each sits relative to the fingertips. */
   const held = new Map<number, THREE.Vector3>()
   const hand = new THREE.Vector3()
@@ -282,7 +275,7 @@ export function mountLace(
       at.y,
       clamp(e.movementX, -30, 30) * scale,
       clamp(-e.movementY, -30, 30) * scale,
-      0.28,
+      0.22,
     )
     sleeping = false
   }
@@ -356,7 +349,8 @@ export function mountLace(
   }
 
   const draw = (now = false) => {
-    if (drawn && !now) return
+    // A capture can move the camera between steps, so it always draws.
+    if (drawn && !now && !isCapturing()) return
     drawn = true
     setAwake(smooth(awake))
     studio.look(desk, saver, smooth(zoom))
