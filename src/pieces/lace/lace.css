@@ -5,7 +5,7 @@
 }
 
 .lace-view {
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 .lace-view canvas {

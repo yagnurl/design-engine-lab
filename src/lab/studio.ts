@@ -78,6 +78,7 @@ export function createStudio(host: HTMLElement, onResize: () => void) {
   scene.add(key, key.target)
 
   const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 100)
+  const raycaster = new THREE.Raycaster()
 
   const place = (view: View) => {
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
@@ -115,6 +116,19 @@ export function createStudio(host: HTMLElement, onResize: () => void) {
         lerp(a.target.y, b.target.y, t),
         lerp(a.target.z, b.target.z, t),
       )
+    },
+    /** The line from the eye through a pointer event. */
+    ray(e: { clientX: number; clientY: number }) {
+      const r = renderer.domElement.getBoundingClientRect()
+      camera.updateMatrixWorld()
+      raycaster.setFromCamera(
+        new THREE.Vector2(
+          ((e.clientX - r.left) / r.width) * 2 - 1,
+          1 - ((e.clientY - r.top) / r.height) * 2,
+        ),
+        camera,
+      )
+      return raycaster
     },
     render: () => renderer.render(scene, camera),
     dispose() {

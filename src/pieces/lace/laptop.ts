@@ -2,6 +2,9 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export const LID = { width: 5.2, height: 3.42, depth: 0.075, tilt: 0.2 }
+/** Height of the lid's hinge above the desk. */
+export const HINGE = 0.16
+export const DECK = { length: 3.5, height: 0.17 }
 export const SCREEN = { width: 4.96, height: 3.1, y: 1.755 }
 
 const slab = (w: number, h: number, r: number, depth: number, bevel: number) => {
@@ -96,7 +99,7 @@ function drawDesktop(c: CanvasRenderingContext2D, w: number, h: number, chrome: 
 export function createLaptop() {
   const root = new THREE.Group()
   const lid = new THREE.Group()
-  lid.position.set(0, 0.16, 0)
+  lid.position.set(0, HINGE, 0)
   lid.rotation.x = -LID.tilt
   root.add(lid)
 
@@ -150,7 +153,7 @@ export function createLaptop() {
   notch.castShadow = false
 
   // Deck
-  const deck = add(root, slab(LID.width, 3.5, 0.15, 0.14, 0.02), aluminium)
+  const deck = add(root, slab(LID.width, DECK.length, 0.15, 0.14, 0.02), aluminium)
   deck.rotation.x = -Math.PI / 2
   deck.position.set(0, 0.01, 1.78)
   const well = add(root, new THREE.ShapeGeometry(roundedRect(4.5, 1.72, 0.05)), black)

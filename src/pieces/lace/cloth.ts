@@ -1,10 +1,14 @@
 import { clamp, seeded } from '../../lab/motion'
 
-/** A solid box the cloth can lie on, with its front face at z = 0. */
-export interface Ledge {
+/** What the cloth can lie on: the lid, with its front face at z = 0, and the desk below. */
+export interface Surroundings {
   top: number
   depth: number
   halfWidth: number
+  /** How far the lid leans back, and how high its hinge sits above the desk. */
+  lean: number
+  lift: number
+  deck: { length: number; height: number }
 }
 
 /**
@@ -18,7 +22,8 @@ export class Cloth {
   private readonly pinX: Float32Array
   private readonly pinY: Float32Array
   private readonly pinZ: Float32Array
-  /** Triplets of a, b, stiffness with rest length kept alongside. */
+  /** A pile of cloth has thickness, so points settle at slightly different heights. */
+  private readonly bulk: Float32Array
   private readonly links: { a: number; b: number; rest: number; stiff: number }[] = []
   private time = 0
   wind = 0
@@ -28,7 +33,7 @@ export class Cloth {
     readonly rows: number,
     readonly pitch: number,
     readonly keep: (col: number, row: number) => boolean,
-    private readonly ledge: Ledge,
+    private readonly around: Surroundings,
   ) {
     const count = (cols + 1) * (rows + 1)
     this.pos = new Float32Array(count * 3)
@@ -37,6 +42,8 @@ export class Cloth {
     this.pinX = new Float32Array(count)
     this.pinY = new Float32Array(count)
     this.pinZ = new Float32Array(count)
+    const random = seeded(9)
+    this.bulk = Float32Array.from({ length: count }, () => 0.025 + random() * 0.05)
     const link = (c: number, r: number, dc: number, dr: number, stiff: number) => {
       const c2 = c + dc
       const r2 = r + dr
@@ -72,6 +79,19 @@ export class Cloth {
     this.pinZ[i] = z
   }
 
+  /** Lets go. The point keeps the speed it was moving at. */
+  release(i: number) {
+    this.pinned[i] = 0
+  }
+
+  /** How far the thread between two neighbours is pulled, 1 being relaxed. */
+  strain(a: number, b: number) {
+    const { pos } = this
+    const i = a * 3
+    const j = b * 3
+    return Math.hypot(pos[i] - pos[j], pos[i + 1] - pos[j + 1], pos[i + 2] - pos[j + 2]) / this.pitch
+  }
+
   /** Lays the cloth out hanging straight down, at rest. */
   reset(x0: number, y0: number, z0: number) {
     const random = seeded(5)
@@ -86,7 +106,7 @@ export class Cloth {
   }
 
   step(h: number) {
-    const { pos, prev, pinned, links, ledge } = this
+    const { pos, prev, pinned, links, around } = this
     this.time += h
     const drag = Math.pow(0.2, h)
     const gravity = -17 * h * h
@@ -105,9 +125,9 @@ export class Cloth {
       }
       const gust =
         this.wind * h * h * (Math.sin(pos[i] * 1.7 + t * 3.1) + 0.6 * Math.sin(pos[i + 1] * 2.9 - t * 4.3) + 0.5)
-      const vx = (pos[i] - prev[i]) * drag
-      const vy = (pos[i + 1] - prev[i + 1]) * drag
-      const vz = (pos[i + 2] - prev[i + 2]) * drag
+      const vx = clamp(pos[i] - prev[i], -0.14, 0.14) * drag
+      const vy = clamp(pos[i + 1] - prev[i + 1], -0.14, 0.14) * drag
+      const vz = clamp(pos[i + 2] - prev[i + 2], -0.14, 0.14) * drag
       prev[i] = pos[i]
       prev[i + 1] = pos[i + 1]
       prev[i + 2] = pos[i + 2]
@@ -135,25 +155,53 @@ export class Cloth {
         pos[j + 1] -= dy * k * wb
         pos[j + 2] -= dz * k * wb
       }
-      if (pass % 3 === 2) this.rest(ledge)
+      if (pass % 3 === 2) this.collide(around)
     }
-    this.rest(ledge)
+    this.collide(around)
   }
 
-  /** Pushes points out of the lid by the nearest way, and lets friction hold them. */
-  private rest({ top, depth, halfWidth }: Ledge) {
+  /** Stirs the points near a place, the way a passing hand would. */
+  brush(x: number, y: number, dx: number, dy: number, reach: number) {
     const { pos, prev, pinned } = this
-    const skin = 0.018
     for (let p = 0, i = 0; p < pinned.length; p++, i += 3) {
-      if (pinned[p] || Math.abs(pos[i]) > halfWidth) continue
+      if (pinned[p]) continue
+      const near = 1 - Math.hypot(pos[i] - x, pos[i + 1] - y) / reach
+      if (near <= 0) continue
+      prev[i] -= dx * near
+      prev[i + 1] -= dy * near
+      prev[i + 2] -= Math.hypot(dx, dy) * near * 0.9
+    }
+  }
+
+  /** Keeps points out of the lid and above the desk, and lets friction hold them. */
+  private collide({ top, depth, halfWidth, lean, lift, deck }: Surroundings) {
+    const { pos, prev, pinned, bulk } = this
+    const skin = 0.018
+    const cos = Math.cos(lean)
+    const sin = Math.sin(lean)
+    for (let p = 0, i = 0; p < pinned.length; p++, i += 3) {
+      if (pinned[p]) continue
+      const overLaptop = Math.abs(pos[i]) < halfWidth
+
       const below = top + skin - pos[i + 1]
       const behind = skin - pos[i + 2]
-      if (below <= 0 || behind <= 0 || pos[i + 2] < -depth - skin) continue
-      if (below < behind && below < 0.12) pos[i + 1] += below
-      else pos[i + 2] += behind
-      prev[i] += (pos[i] - prev[i]) * 0.12
-      prev[i + 1] += (pos[i + 1] - prev[i + 1]) * 0.12
-      prev[i + 2] = pos[i + 2]
+      if (overLaptop && below > 0 && behind > 0 && pos[i + 2] > -depth - skin && pos[i + 1] > 0) {
+        if (below < behind && below < 0.12) pos[i + 1] += below
+        else pos[i + 2] += behind
+        prev[i] += (pos[i] - prev[i]) * 0.12
+        prev[i + 1] += (pos[i + 1] - prev[i + 1]) * 0.12
+        prev[i + 2] = pos[i + 2]
+      }
+
+      // The desk is level, so measure height in the room rather than along the lid.
+      const height = pos[i + 1] * cos + pos[i + 2] * sin + lift
+      const forward = pos[i + 2] * cos - pos[i + 1] * sin
+      const ground = (overLaptop && forward > -0.1 && forward < deck.length ? deck.height : 0) + bulk[p]
+      const sunk = ground - height
+      if (sunk <= 0) continue
+      pos[i + 1] += sunk * cos
+      pos[i + 2] += sunk * sin
+      for (let k = i; k < i + 3; k++) prev[k] += (pos[k] - prev[k]) * 0.45
     }
   }
 
