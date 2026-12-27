@@ -13,3 +13,12 @@ npx remotion render LaceDemo out/dantel.mp4
 ```
 
 `capture.cjs` sahneyi kare kare çeker ve imlecin yerini `public/footage/track.json` dosyasına yazar. `src/LaceDemo.tsx` bu karelerin üstüne imleci çizer. Kareler depoya eklenmez.
+
+## Silecek videosu
+
+```bash
+node capture-wiper.cjs
+npx remotion render WiperDemo out/silecek.mp4
+```
+
+`capture-wiper.cjs` telefonu iki kat çözünürlükte çeker ve parmağın yerini `public/footage-wiper/track.json` dosyasına yazar. `src/WiperDemo.tsx` dokunma noktasını ve silecek çalışırkenki hafif yaklaşmayı ekler.
