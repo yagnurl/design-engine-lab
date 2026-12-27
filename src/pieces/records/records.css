@@ -4,15 +4,23 @@
   inset: 0;
 }
 
+.records-view {
+  touch-action: none;
+}
+
 .records-view canvas {
   display: block;
 }
 
-/* A warm room falls off into shadow at the edges. */
-.records::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(120% 95% at 50% 42%, transparent 55%, rgba(60, 35, 12, 0.3));
+.stage:has(.records) > footer h1 {
+  max-width: none;
+  font-size: 18px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+.stage:has(.records) > footer p {
+  margin-top: 2px;
+  color: #6c6253;
+  font-size: 14px;
 }

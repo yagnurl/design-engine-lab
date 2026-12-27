@@ -21,38 +21,6 @@ const circle = (c: CanvasRenderingContext2D, x: number, y: number, r: number, fi
   c.fill()
 }
 
-/** Hand-trowelled plaster: a warm wall with very little going on. */
-export const plaster = () =>
-  paint(1024, 576, (c, w, h) => {
-    const random = seeded(4)
-    c.fillStyle = '#e6d8bd'
-    c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 420; i++) {
-      const x = random() * w
-      const y = random() * h
-      const r = 20 + random() * 110
-      const g = c.createRadialGradient(x, y, 0, x, y, r)
-      const tone = random() > 0.5 ? '255, 248, 232' : '150, 118, 80'
-      g.addColorStop(0, `rgba(${tone}, ${0.02 + random() * 0.05})`)
-      g.addColorStop(1, `rgba(${tone}, 0)`)
-      c.fillStyle = g
-      c.fillRect(x - r, y - r, r * 2, r * 2)
-    }
-  })
-
-/** Woven speaker cloth. */
-export const weave = () =>
-  paint(256, 256, (c, w) => {
-    c.fillStyle = '#b89c6e'
-    c.fillRect(0, 0, w, w)
-    for (let i = 0; i < w; i += 6) {
-      c.fillStyle = 'rgba(70, 45, 20, 0.35)'
-      c.fillRect(i, 0, 2, w)
-      c.fillStyle = 'rgba(255, 240, 205, 0.3)'
-      c.fillRect(0, i, w, 2)
-    }
-  })
-
 export const walnut = (base = '#4a2a18') =>
   paint(1024, 512, (c, w, h) => {
     const random = seeded(21)
@@ -86,7 +54,7 @@ export const cover = (i: number) =>
     c.fillRect(0, 0, w, w)
     c.fillStyle = r.accent
     if (i === 0) {
-      circle(c, w * 0.64, w * 0.4, w * 0.2, r.accent)
+      circle(c, w * 0.64, w * 0.47, w * 0.2, r.accent)
       c.strokeStyle = r.ink
       c.lineWidth = 14
       for (let k = 0; k < 6; k++) {
@@ -141,16 +109,11 @@ export const cover = (i: number) =>
     c.strokeRect(22, 22, w - 44, w - 44)
   })
 
-/** Brushed metal. */
-export const brushed = () =>
-  paint(512, 512, (c, w) => {
-    const random = seeded(12)
-    c.fillStyle = '#9a9da1'
-    c.fillRect(0, 0, w, w)
-    for (let i = 0; i < 2600; i++) {
-      c.fillStyle = `rgba(${random() > 0.5 ? '255,255,255' : '40,42,46'}, ${random() * 0.12})`
-      c.fillRect(random() * w - 60, random() * w, 40 + random() * 200, 1)
-    }
+export const contactShadow = () =>
+  paint(512, 320, (c) => {
+    c.filter = 'blur(26px)'
+    c.fillStyle = 'rgba(70, 48, 24, 0.34)'
+    c.fillRect(92, 66, 328, 188)
   })
 
 export const vinyl = (label: string) =>
