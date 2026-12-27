@@ -310,46 +310,33 @@
   position: absolute;
   display: block;
 }
-/* The same glass as the notifications, only thicker. */
+/* Brushed steel: thin, with one bright line down each part. */
 .wiper .blade,
 .wiper .arm,
 .wiper .yoke {
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.62),
-    rgba(255, 255, 255, 0.16) 24%,
-    rgba(255, 255, 255, 0.08) 58%,
-    rgba(255, 255, 255, 0.4)
-  );
-  box-shadow:
-    inset 1.5px 0 0 rgba(255, 255, 255, 0.85),
-    inset -1px 0 0 rgba(255, 255, 255, 0.45),
-    inset 0 2px 1px rgba(255, 255, 255, 0.8),
-    0 10px 26px -6px rgba(8, 12, 30, 0.5);
-  backdrop-filter: blur(5px) saturate(2.2) brightness(1.18);
+  background: linear-gradient(90deg, #4d535b, #aab0b8 34%, #dde1e5 46%, #848b94 68%, #3f454d);
+  box-shadow: 0 6px 14px -4px rgba(6, 10, 24, 0.55);
 }
 .wiper .blade {
-  left: -11px;
+  left: -4.5px;
   bottom: 92px;
-  width: 22px;
+  width: 9px;
   height: 598px;
-  transform: rotate(var(--strain, 0deg));
-  transform-origin: 50% 50%;
 }
 .wiper .arm {
-  left: 10px;
+  left: 3px;
   bottom: 0;
-  width: 13px;
-  height: 400px;
-  transform: rotate(-1.8deg);
+  width: 5px;
+  height: 392px;
+  transform: rotate(-0.8deg);
   transform-origin: bottom;
 }
 .wiper .yoke {
-  left: -11px;
-  bottom: 364px;
-  width: 36px;
-  height: 74px;
+  left: -5px;
+  bottom: 368px;
+  width: 12px;
+  height: 46px;
   z-index: 1;
 }
 

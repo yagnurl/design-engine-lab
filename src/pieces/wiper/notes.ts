@@ -29,7 +29,7 @@ export const INBOX: Note[] = [
   { app: 'messages', title: 'Mom', body: 'Call me when you see this', time: 'now' },
 ]
 
-/** It will not leave; each failed try changes what it says. */
+/** It keeps coming back. */
 export const UPDATES = [
   'An update is ready to install',
   'Still ready to install',

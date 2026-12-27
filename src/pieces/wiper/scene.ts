@@ -14,8 +14,6 @@ const REST = -112
 const FAR = 104
 const OUT = 3.3 // seconds across
 const BACK = 2.7 // seconds home
-const STUCK = W / 2 // how far the stubborn one gives before it digs in
-const FIGHT = 2 // seconds of pushing before the wiper gives up
 
 interface Card {
   note: Note
@@ -95,8 +93,6 @@ export function mountWiper(host: HTMLElement): WiperScene {
   let clock = 0
   let updates = 0
   let emptyFor = 0
-  /** When the wiper has its own go at the update. */
-  let tryAt = Infinity
 
   const slot = (i: number) => CARD.top + i * (CARD.h + CARD.gap) + CARD.h / 2
 
@@ -138,8 +134,6 @@ export function mountWiper(host: HTMLElement): WiperScene {
     cards = cards.filter((c) => c !== card)
   }
 
-  const stubborn = (card: Card) => card.note.app === 'update'
-
   const dismiss = (card: Card) => {
     card.mode = 'leaving'
     card.slideSpeed = -1500
@@ -150,10 +144,6 @@ export function mountWiper(host: HTMLElement): WiperScene {
     cards = []
     updates = 0
     emptyFor = 0
-    tryAt = Infinity
-    drive = 'rest'
-    angle = target = REST
-    fought = false
     const waits = [0.5, 1.3, 1.95, 2.45, 2.85, 3.2]
     queue = INBOX.map((note, i) => ({ at: clock + waits[i], note }))
   }
@@ -161,11 +151,7 @@ export function mountWiper(host: HTMLElement): WiperScene {
   // --- The wiper -----------------------------------------------------------
   let angle = REST
   let speed = 0 // degrees a second
-  let drive: 'rest' | 'auto' | 'held' | 'fight' = 'rest'
-  let fight = { t: 0, at: 0 }
-  let fought = false // it has already given up once on this pass
-  let strain = 0 // degrees the rubber is bent by something that won't move
-  let target = REST
+  let drive: 'rest' | 'auto' | 'held' = 'rest'
   let leg = { from: REST, to: FAR, seconds: OUT, t: 0 }
   let armed = false
 
@@ -175,7 +161,6 @@ export function mountWiper(host: HTMLElement): WiperScene {
     clear.classList.toggle('armed', on)
   }
   const go = (to: number, seconds: number) => {
-    if (to === FAR) fought = false
     leg = { from: angle, to, seconds, t: 0 }
     drive = 'auto'
   }
@@ -184,22 +169,6 @@ export function mountWiper(host: HTMLElement): WiperScene {
     arm(false)
     if (drive === 'rest') go(FAR, OUT)
   })
-
-  /** Where the blade has pushed the stubborn card to, measured from its place. */
-  const reach = (card: Card) => {
-    const bladeX = PIVOT.x + Math.tan((angle * Math.PI) / 180) * (PIVOT.y - card.y) + BLADE.half
-    return bladeX - CARD.x
-  }
-  /** The angle at which it has been pushed as far as it will go. */
-  const stall = (card: Card) =>
-    (Math.atan2(CARD.x + STUCK - BLADE.half - PIVOT.x, PIVOT.y - card.y) * 180) / Math.PI
-  const giveUp = (card: Card) => {
-    fought = true
-    strain = 0
-    card.note.body = UPDATES[++updates % UPDATES.length]
-    card.glass.querySelector('p span')!.textContent = card.note.body
-    go(REST, BACK * 0.7)
-  }
 
   /** Shoves a card out of the blade's way, turning it as a real push would. */
   const sweep = (card: Card, way: number) => {
@@ -271,8 +240,6 @@ export function mountWiper(host: HTMLElement): WiperScene {
     if (onBlade(p)) {
       grip = { kind: 'wiper' }
       drive = 'held'
-      target = angle
-      fought = false
     } else {
       const card = cardAt(e.target)
       if (!card) return
@@ -280,15 +247,14 @@ export function mountWiper(host: HTMLElement): WiperScene {
     }
     screen.setPointerCapture(e.pointerId)
   }
+  let target = REST
   const move = (e: PointerEvent) => {
     const p = point(e)
     if (grip?.kind === 'wiper') target = clamp(bearing(p), REST, FAR)
     if (grip?.kind === 'card') {
       const dx = grip.from + p.x - grip.x
       // Pulling to the right only gives a little.
-      // The update only stretches, and less the further it is pulled.
-      const give = stubborn(grip.card) ? -STUCK * (1 - Math.exp(dx / STUCK)) : dx
-      grip.card.slide = grip.card.slideTo = dx > 0 ? dx * 0.18 : give
+      grip.card.slide = grip.card.slideTo = dx > 0 ? dx * 0.18 : dx
     }
     screen.style.cursor = grip ? 'grabbing' : onBlade(p) || cardAt(e.target) ? 'grab' : ''
   }
@@ -300,8 +266,7 @@ export function mountWiper(host: HTMLElement): WiperScene {
     }
     if (grip?.kind === 'card' && cards.includes(grip.card) && grip.card.mode === 'list') {
       const { card } = grip
-      if (stubborn(card)) card.slideTo = 0
-      else if (card.slide < -210) dismiss(card)
+      if (card.slide < -210) dismiss(card)
       else card.slideTo = card.slide < -70 ? -148 : 0
     }
     grip = null
@@ -321,48 +286,20 @@ export function mountWiper(host: HTMLElement): WiperScene {
     if (drive === 'held') angle += (target - angle) * (1 - Math.exp(-dt * 30))
     else if (drive === 'auto') {
       leg.t = Math.min(leg.t + dt / leg.seconds, 1)
-      strain = 0
       // Half way between linear and eased, the way a motor pulls a blade.
       angle = leg.from + (leg.to - leg.from) * (leg.t * 0.35 + smooth(leg.t) * 0.65)
       if (leg.t === 1) {
         if (leg.to === FAR) go(REST, BACK)
         else drive = 'rest'
       }
-    } else if (drive === 'fight') {
-      fight.t += dt
-      // Three shoves, with a tremble on top.
-      const shove = Math.max(0, Math.sin((fight.t / FIGHT) * Math.PI * 6))
-      const tremble = Math.sin(fight.t * 47) * (0.25 + shove * 0.5)
-      angle = fight.at + shove * 0.9 + tremble * 0.35
-      strain = -(shove * 3.2 + tremble * 0.5)
     } else target = angle
-
-    const wall = cards.find(stubborn)
-    let pushed = 0
-    if (wall && !fought && (drive === 'held' || (drive === 'auto' && leg.to === FAR))) {
-      const limit = stall(wall)
-      if (angle >= limit) {
-        angle = limit
-        if (drive === 'auto') {
-          drive = 'fight'
-          fight = { t: 0, at: limit }
-        } else strain = -clamp((target - limit) * 0.12, 0, 4)
-      } else if (drive === 'held') strain = 0
-    }
-    if (wall && !fought && drive !== 'rest') {
-      pushed = clamp(reach(wall), 0, STUCK + 12)
-      if (drive === 'fight' && fight.t >= FIGHT) {
-        pushed = 0
-        giveUp(wall)
-      }
-    }
     speed = (angle - before) / dt
 
     const way = angle >= before ? 1 : -1
     let row = 0
     for (const card of [...cards]) {
       card.age += dt
-      if (!stubborn(card) && Math.abs(angle - before) > 0.01) sweep(card, way)
+      if (Math.abs(angle - before) > 0.01) sweep(card, way)
       if (card.mode === 'swept') {
         card.vy += 2300 * dt
         card.vx *= Math.pow(0.35, dt)
@@ -384,16 +321,6 @@ export function mountWiper(host: HTMLElement): WiperScene {
           card.vy += ((slot(row) - card.y) * 190 - card.vy * 23) * dt
           card.y += card.vy * dt
         }
-        if (stubborn(card) && pushed > 0) {
-          card.x = W / 2 + pushed
-          card.angle = (pushed / STUCK) * 3.5 - strain * 0.5
-          card.vx = 0
-        } else {
-          // Let go, it snaps back and wobbles once.
-          card.vx += ((W / 2 - card.x) * 210 - card.vx * 15) * dt
-          card.x += card.vx * dt
-          card.angle *= Math.exp(-dt * 9)
-        }
       }
       row++
     }
@@ -401,11 +328,7 @@ export function mountWiper(host: HTMLElement): WiperScene {
     if (cards.length || queue.length || drive !== 'rest') emptyFor = 0
     else if ((emptyFor += dt) > 1.4) {
       add({ app: 'update', title: 'Software Update', body: UPDATES[updates % UPDATES.length], time: 'now' })
-      tryAt = clock + 1.6
-    }
-    if (clock >= tryAt) {
-      tryAt = Infinity
-      if (drive === 'rest' && !grip) go(FAR, OUT)
+      updates++
     }
   }
 
@@ -415,7 +338,7 @@ export function mountWiper(host: HTMLElement): WiperScene {
       card.el.style.transform = `translate(${card.x - CARD.w / 2}px, ${card.y - CARD.h / 2}px) rotate(${card.angle}deg) scale(${0.9 + 0.1 * fresh})`
       card.glass.style.opacity = String(fresh)
       card.glass.style.transform = `translateX(${card.slide}px)`
-      const open = stubborn(card) ? 0 : clamp(-card.slide / 148)
+      const open = clamp(-card.slide / 148)
       card.actions.style.opacity = String(open)
       card.actions.style.width = `${Math.max(0, -card.slide - 8)}px`
     }
@@ -424,7 +347,6 @@ export function mountWiper(host: HTMLElement): WiperScene {
     const shown = drive !== 'rest'
     wiper.style.visibility = streak.style.visibility = shown ? 'visible' : 'hidden'
     wiper.style.transform = `rotate(${angle}deg)`
-    wiper.style.setProperty('--strain', `${strain}deg`)
     // The wet-clean wedge that trails behind the rubber.
     const trail = clamp(Math.abs(speed) * 0.34, 0, 46)
     const start = speed >= 0 ? angle - trail : angle
