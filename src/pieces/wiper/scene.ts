@@ -181,7 +181,8 @@ export function mountWiper(host: HTMLElement): WiperScene {
   })
 
   /** Shoves a card out of the blade's way, turning it as a real push would. */
-  const sweep = (card: Card, way: number, dt: number) => {
+  const sweep = (card: Card, turned: number, dt: number) => {
+    const way = Math.sign(turned)
     const a = (angle * Math.PI) / 180
     const dir = { x: Math.sin(a), y: -Math.cos(a) }
     const n = { x: Math.cos(a) * way, y: Math.sin(a) * way }
@@ -190,6 +191,7 @@ export function mountWiper(host: HTMLElement): WiperScene {
     const sin = Math.sin(r)
     let deepest = 0
     let lever = 0
+    let radius = 0
     let touches = 0
     for (let i = 0; i <= 12; i++)
       for (const side of [-1, 0, 1]) {
@@ -206,6 +208,7 @@ export function mountWiper(host: HTMLElement): WiperScene {
         if (depth <= 0 || depth > 70) continue
         deepest = Math.max(deepest, depth)
         lever += dx * n.y - dy * n.x
+        radius += along
         touches++
       }
     if (!touches) return
@@ -216,11 +219,14 @@ export function mountWiper(host: HTMLElement): WiperScene {
     card.x += n.x * deepest
     card.y += n.y * deepest
     const spin = clamp((lever / touches) * deepest * 0.0022, -5, 5)
-    card.angle += spin
-    // Speed comes from the push and the time it took, so slow motion throws them the same way.
-    card.vx = (n.x * deepest) / dt
-    card.vy = (n.y * deepest) / dt
-    card.turn = (spin * 0.66) / dt
+    card.angle += spin * 0.5
+    // The card takes on the rubber's own speed, never the size of this one nudge, so it
+    // rides along smoothly instead of being kicked on every other step.
+    const rubber = (((Math.abs(turned) * Math.PI) / 180) * (radius / touches)) / dt
+    const short = Math.max(0, rubber - (card.vx * n.x + card.vy * n.y))
+    card.vx += n.x * short
+    card.vy += n.y * short
+    card.turn += ((spin * 0.5) / dt - card.turn) * (1 - Math.exp(-dt * 12))
   }
 
   // --- The hand ------------------------------------------------------------
@@ -305,11 +311,10 @@ export function mountWiper(host: HTMLElement): WiperScene {
     } else target = angle
     speed = (angle - before) / dt
 
-    const way = angle >= before ? 1 : -1
     let row = 0
     for (const card of [...cards]) {
       card.age += dt
-      if (Math.abs(angle - before) > 0.01) sweep(card, way, dt)
+      if (Math.abs(angle - before) > 0.01) sweep(card, angle - before, dt)
       if (card.mode === 'swept') {
         card.vy += 2300 * dt
         card.vx *= Math.pow(0.35, dt)
