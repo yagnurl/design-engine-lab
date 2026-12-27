@@ -9,24 +9,18 @@ const dry = process.argv[2] === 'dry'
 const FPS = 30
 const W = 1920
 const H = 1080
-const END = 16.4
+const END = 15.2
 
-// The story: notifications arrive, one is swiped away as usual, then Clear calls the wiper,
-// which gets most of the running time, and the update comes back to say it will wait.
+// The story: notifications arrive, one is swiped away as usual, then Clear calls the wiper
+// and the update comes back to say it will wait. Everything runs at its real speed.
 // The finger, as [seconds, x, y, opacity] in the points of the phone's screen.
 const FINGER = [
-  [0, 440, 640, 0], [2.0, 440, 640, 0], [2.7, 320, 384, 1], [2.85, 320, 384, 1], [3.45, 60, 384, 1],
-  [3.7, 100, 390, 1], [4.3, 361, 235, 1], [5.05, 361, 235, 1], [5.35, 350, 235, 1], [5.9, 440, 420, 0],
-  [14.1, 440, 560, 0], [14.9, 285, 345, 1], [15.4, 285, 345, 1], [16.2, 420, 600, 0], [END, 440, 640, 0],
+  [0, 440, 640, 0], [2.9, 440, 640, 0], [3.6, 320, 384, 1], [3.75, 320, 384, 1], [4.35, 60, 384, 1],
+  [4.6, 100, 390, 1], [5.2, 361, 235, 1], [5.95, 361, 235, 1], [6.25, 350, 235, 1], [6.8, 440, 420, 0],
+  [12.9, 440, 560, 0], [13.7, 285, 345, 1], [14.2, 285, 345, 1], [15, 420, 600, 0], [END, 440, 640, 0],
 ]
 // When the finger is on the glass.
-const DOWN = [[2.8, 3.5], [4.4, 4.6], [4.9, 5.1]]
-// How fast the piece's clock runs, as [seconds, rate]: a brisk start, the wiper in slow motion
-// while it clears, and nothing lingering after. It eases from one rate to the next.
-const SPEED = [
-  [0, 1.6], [1.8, 1.6], [2.4, 1], [5.1, 1], [6.1, 0.32], [7.3, 0.32], [8.4, 0.85], [11.6, 0.85], [12.4, 1.2],
-  [13.4, 1.2], [14, 1],
-]
+const DOWN = [[3.7, 4.4], [5.3, 5.5], [5.9, 6.1]]
 
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
@@ -67,11 +61,7 @@ const SPEED = [
       await (down ? page.mouse.down() : page.mouse.up())
     }
     const save = !dry || f % 15 === 0
-    const i = Math.max(0, SPEED.findIndex(([from]) => from > t) - 1)
-    const [t0, r0] = SPEED[i]
-    const [t1, r1] = SPEED[i + 1] ?? [t0 + 1, r0]
-    const speed = t >= SPEED.at(-1)[0] ? SPEED.at(-1)[1] : r0 + (r1 - r0) * ease(Math.min(1, (t - t0) / (t1 - t0)))
-    await page.evaluate(([s, draw]) => window.__step(s, draw), [speed / FPS, save])
+    await page.evaluate(([s, draw]) => window.__step(s, draw), [1 / FPS, save])
     track.push({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, opacity, down })
     if (save) {
       const file = path.join(out, `f${String(f).padStart(4, '0')}.jpg`)

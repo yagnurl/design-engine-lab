@@ -16,7 +16,7 @@ export const WiperDemo: React.FC = () => {
       <AbsoluteFill
         style={{
           transformOrigin: "50% 50%",
-          scale: interpolate(frame, [5 * fps, 6.4 * fps, 11 * fps, 12.6 * fps], [1, 1.22, 1.22, 1], {
+          scale: interpolate(frame, [5.9 * fps, 7 * fps, 10.5 * fps, 11.9 * fps], [1, 1.22, 1.22, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
             easing: Easing.inOut(Easing.ease),
