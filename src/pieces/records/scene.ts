@@ -10,9 +10,9 @@ export function mountRecords(host: HTMLElement) {
   studio.scene.add(root)
   studio.scene.environmentIntensity = 0.6
 
-  studio.scene.add(new THREE.HemisphereLight('#dfe6ee', '#1c1a18', 0.5))
-  studio.key.color.set('#f4efe8')
-  studio.key.intensity = 1.9
+  studio.scene.add(new THREE.HemisphereLight('#fff1da', '#4a3320', 0.7))
+  studio.key.color.set('#ffe6c4')
+  studio.key.intensity = 2
   studio.key.position.set(-5, 7, 11)
   studio.key.shadow.radius = 4
   studio.key.shadow.blurSamples = 16

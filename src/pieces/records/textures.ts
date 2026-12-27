@@ -21,34 +21,36 @@ const circle = (c: CanvasRenderingContext2D, x: number, y: number, r: number, fi
   c.fill()
 }
 
-/** Cast concrete: clouds, pinholes, the seams of the formwork. */
-export const concrete = () =>
-  paint(2048, 1152, (c, w, h) => {
+/** Hand-trowelled plaster: a warm wall with very little going on. */
+export const plaster = () =>
+  paint(1024, 576, (c, w, h) => {
     const random = seeded(4)
-    c.fillStyle = '#8b8a86'
+    c.fillStyle = '#e6d8bd'
     c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 520; i++) {
+    for (let i = 0; i < 420; i++) {
       const x = random() * w
       const y = random() * h
-      const r = 30 + random() * 190
+      const r = 20 + random() * 110
       const g = c.createRadialGradient(x, y, 0, x, y, r)
-      const tone = random() > 0.5 ? '255, 252, 244' : '30, 30, 32'
-      g.addColorStop(0, `rgba(${tone}, ${0.025 + random() * 0.06})`)
+      const tone = random() > 0.5 ? '255, 248, 232' : '150, 118, 80'
+      g.addColorStop(0, `rgba(${tone}, ${0.02 + random() * 0.05})`)
       g.addColorStop(1, `rgba(${tone}, 0)`)
       c.fillStyle = g
       c.fillRect(x - r, y - r, r * 2, r * 2)
     }
-    for (let i = 0; i < 9000; i++)
-      circle(c, random() * w, random() * h, random() * 1.7, `rgba(35, 34, 33, ${random() * 0.45})`)
-    c.strokeStyle = 'rgba(30, 30, 30, 0.3)'
-    c.lineWidth = 3
-    for (const x of [w * 0.25, w * 0.5, w * 0.75]) c.strokeRect(x, -10, 0.1, h + 20)
-    c.strokeRect(-10, h * 0.34, w + 20, 0.1)
-    for (let x = w * 0.06; x < w; x += w * 0.125)
-      for (const y of [h * 0.09, h * 0.27, h * 0.43, h * 0.8]) {
-        circle(c, x, y, 13, 'rgba(40, 40, 40, 0.45)')
-        circle(c, x + 2, y + 2, 8, 'rgba(20, 20, 20, 0.5)')
-      }
+  })
+
+/** Woven speaker cloth. */
+export const weave = () =>
+  paint(256, 256, (c, w) => {
+    c.fillStyle = '#b89c6e'
+    c.fillRect(0, 0, w, w)
+    for (let i = 0; i < w; i += 6) {
+      c.fillStyle = 'rgba(70, 45, 20, 0.35)'
+      c.fillRect(i, 0, 2, w)
+      c.fillStyle = 'rgba(255, 240, 205, 0.3)'
+      c.fillRect(0, i, w, 2)
+    }
   })
 
 export const walnut = (base = '#4a2a18') =>
@@ -70,11 +72,11 @@ export const walnut = (base = '#4a2a18') =>
 
 /** Sleeves drawn for this piece: no real artists, no real covers. */
 export const RECORDS = [
-  { title: 'GECE VAPURU', by: 'Nermin Aksoy', paper: '#d8d2c4', ink: '#17181a', accent: '#c8502a', label: '#c8502a' },
-  { title: 'KADİFE', by: 'Orhan Deniz Beşlisi', paper: '#1b1c1f', ink: '#e4ded0', accent: '#8d8a82', label: '#d8d2c4' },
-  { title: 'BAHÇE KATI', by: 'Sevim & Komşular', paper: '#5d665c', ink: '#eae5d6', accent: '#c2bfae', label: '#8c9a86' },
-  { title: 'TÜPLÜ TV', by: 'Antenler', paper: '#b9652e', ink: '#17181a', accent: '#e6dcc6', label: '#b9652e' },
-  { title: 'MAVİ SAAT', by: 'Leyla Tunç', paper: '#2c3a4a', ink: '#dfe0dc', accent: '#9fb0bd', label: '#6f8496' },
+  { title: 'GECE VAPURU', by: 'Nermin Aksoy', paper: '#efe3c8', ink: '#233a3c', accent: '#c65a2e', label: '#c65a2e' },
+  { title: 'KADİFE', by: 'Orhan Deniz Beşlisi', paper: '#a9432a', ink: '#f3e2bd', accent: '#e0a83f', label: '#e0a83f' },
+  { title: 'BAHÇE KATI', by: 'Sevim & Komşular', paper: '#6b7340', ink: '#f1e7ca', accent: '#e8b86a', label: '#8b9354' },
+  { title: 'TÜPLÜ TV', by: 'Antenler', paper: '#d9a02f', ink: '#2c1d12', accent: '#2f5d62', label: '#2f5d62' },
+  { title: 'MAVİ SAAT', by: 'Leyla Tunç', paper: '#2f5d62', ink: '#f1e6cc', accent: '#e58f6a', label: '#e58f6a' },
 ] as const
 
 export const cover = (i: number) =>
