@@ -4,6 +4,7 @@ Gündelik arayüzler, gerçek malzemelerle. Her parça tek bir fikri anlatır ve
 
 | Parça | Ne anlatıyor | Teknik |
 | :-- | :-- | :-- |
+| [Bildirim sileceği](src/pieces/wiper) | Bildirimler yağdığında silecek çalışır. | DOM ve CSS |
 | [Dantel ekran koruyucu](src/pieces/lace) | Kullanılmayan ekranın üstü örtülür. | Three.js, kumaş simülasyonu |
 
 ## Çalıştırmak
