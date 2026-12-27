@@ -1,0 +1,26 @@
+.records,
+.records-view {
+  position: absolute;
+  inset: 0;
+}
+
+.records-view {
+  touch-action: none;
+}
+
+.records-view canvas {
+  display: block;
+}
+
+.stage:has(.records) > footer h1 {
+  max-width: none;
+  font-size: 18px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+.stage:has(.records) > footer p {
+  margin-top: 2px;
+  color: #5c6166;
+  font-size: 14px;
+}
