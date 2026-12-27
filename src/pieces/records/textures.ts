@@ -21,48 +21,34 @@ const circle = (c: CanvasRenderingContext2D, x: number, y: number, r: number, fi
   c.fill()
 }
 
-/** Deep green damask, repeating. */
-export const damask = () =>
-  paint(512, 640, (c, w, h) => {
-    c.fillStyle = '#103229'
+/** Cast concrete: clouds, pinholes, the seams of the formwork. */
+export const concrete = () =>
+  paint(2048, 1152, (c, w, h) => {
+    const random = seeded(4)
+    c.fillStyle = '#8b8a86'
     c.fillRect(0, 0, w, h)
-    const motif = (x: number, y: number) => {
-      c.save()
-      c.translate(x, y)
-      for (const side of [1, -1]) {
-        c.save()
-        c.scale(side, 1)
-        c.fillStyle = '#1d4a3b'
-        for (const [px, py, rx, ry, a] of [
-          [38, -62, 46, 17, -0.8],
-          [58, -8, 52, 20, -0.25],
-          [40, 52, 44, 16, 0.6],
-          [20, -112, 30, 11, -1.15],
-          [22, 100, 28, 10, 1.1],
-        ]) {
-          c.beginPath()
-          c.ellipse(px, py, rx, ry, a, 0, Math.PI * 2)
-          c.fill()
-        }
-        c.strokeStyle = '#7d7040'
-        c.lineWidth = 3
-        c.beginPath()
-        c.moveTo(0, 90)
-        c.bezierCurveTo(90, 60, 110, -40, 62, -64)
-        c.bezierCurveTo(38, -72, 34, -40, 58, -38)
-        c.stroke()
-        c.restore()
-      }
-      c.fillStyle = '#2a5a47'
-      c.beginPath()
-      c.ellipse(0, -20, 17, 78, 0, 0, Math.PI * 2)
-      c.fill()
-      for (let i = 0; i < 7; i++) circle(c, 0, -86 + i * 22, 4, '#8f8048')
-      circle(c, 0, -142, 9, '#8f8048')
-      c.restore()
+    for (let i = 0; i < 520; i++) {
+      const x = random() * w
+      const y = random() * h
+      const r = 30 + random() * 190
+      const g = c.createRadialGradient(x, y, 0, x, y, r)
+      const tone = random() > 0.5 ? '255, 252, 244' : '30, 30, 32'
+      g.addColorStop(0, `rgba(${tone}, ${0.025 + random() * 0.06})`)
+      g.addColorStop(1, `rgba(${tone}, 0)`)
+      c.fillStyle = g
+      c.fillRect(x - r, y - r, r * 2, r * 2)
     }
-    motif(w / 2, h / 2)
-    for (const x of [0, w]) for (const y of [0, h]) motif(x, y)
+    for (let i = 0; i < 9000; i++)
+      circle(c, random() * w, random() * h, random() * 1.7, `rgba(35, 34, 33, ${random() * 0.45})`)
+    c.strokeStyle = 'rgba(30, 30, 30, 0.3)'
+    c.lineWidth = 3
+    for (const x of [w * 0.25, w * 0.5, w * 0.75]) c.strokeRect(x, -10, 0.1, h + 20)
+    c.strokeRect(-10, h * 0.34, w + 20, 0.1)
+    for (let x = w * 0.06; x < w; x += w * 0.125)
+      for (const y of [h * 0.09, h * 0.27, h * 0.43, h * 0.8]) {
+        circle(c, x, y, 13, 'rgba(40, 40, 40, 0.45)')
+        circle(c, x + 2, y + 2, 8, 'rgba(20, 20, 20, 0.5)')
+      }
   })
 
 export const walnut = (base = '#4a2a18') =>
@@ -82,71 +68,13 @@ export const walnut = (base = '#4a2a18') =>
     }
   })
 
-export const rug = () =>
-  paint(1600, 640, (c, w, h) => {
-    c.fillStyle = '#5d1620'
-    c.fillRect(0, 0, w, h)
-    const bands: [number, string][] = [
-      [18, '#c79a52'],
-      [34, '#172a46'],
-      [78, '#c79a52'],
-      [90, '#7b2129'],
-    ]
-    for (const [inset, colour] of bands) {
-      c.strokeStyle = colour
-      c.lineWidth = 12
-      c.strokeRect(inset, inset, w - inset * 2, h - inset * 2)
-    }
-    const diamond = (x: number, y: number, r: number, fill: string) => {
-      c.fillStyle = fill
-      c.beginPath()
-      c.moveTo(x, y - r)
-      c.lineTo(x + r, y)
-      c.lineTo(x, y + r)
-      c.lineTo(x - r, y)
-      c.fill()
-    }
-    for (let x = 60; x < w; x += 52) for (const y of [56, h - 56]) diamond(x, y, 16, '#d9b977')
-    for (let x = 180; x < w - 140; x += 130)
-      for (let y = 180; y < h - 120; y += 140) {
-        diamond(x, y, 52, '#172a46')
-        diamond(x, y, 36, '#c79a52')
-        diamond(x, y, 22, '#7b2129')
-        circle(c, x, y, 7, '#e8d7ae')
-        diamond(x + 65, y + 70, 16, '#c79a52')
-      }
-  })
-
-/** A crocheted triangle for the front of the console. */
-export const doily = () =>
-  paint(1024, 512, (c, w, h) => {
-    const cell = 46
-    c.strokeStyle = '#f4ecd8'
-    c.fillStyle = '#f4ecd8'
-    const inside = (x: number, y: number) => y < h * 0.94 * (1 - Math.abs(x - w / 2) / (w / 2))
-    for (let row = 0, y = 26; y < h; y += cell / 2, row++)
-      for (let x = (row % 2) * (cell / 2); x <= w; x += cell) {
-        if (!inside(x, y - 14)) continue
-        c.lineWidth = 7
-        c.beginPath()
-        c.arc(x, y, cell * 0.3, 0, Math.PI * 2)
-        c.stroke()
-        for (let i = 0; i < 4; i++) {
-          const a = (i * Math.PI) / 2 + Math.PI / 4
-          circle(c, x + Math.cos(a) * cell * 0.34, y + Math.sin(a) * cell * 0.34, 7, '#f4ecd8')
-        }
-        if (!inside(x, y + cell * 0.7)) circle(c, x, y + cell * 0.46, 11, '#f4ecd8')
-      }
-    c.fillRect(0, 0, w, 22)
-  })
-
 /** Sleeves drawn for this piece: no real artists, no real covers. */
 export const RECORDS = [
-  { title: 'GECE VAPURU', by: 'Nermin Aksoy', paper: '#e9ddc0', ink: '#1c3150', accent: '#d4542c', label: '#d4542c' },
-  { title: 'KADİFE', by: 'Orhan Deniz Beşlisi', paper: '#7a1f33', ink: '#f3dfae', accent: '#d9a441', label: '#d9a441' },
-  { title: 'BAHÇE KATI', by: 'Sevim & Komşular', paper: '#2f6b4f', ink: '#f5ecd3', accent: '#f09a8a', label: '#f09a8a' },
-  { title: 'TÜPLÜ TV', by: 'Antenler', paper: '#d99a2b', ink: '#2b1a10', accent: '#2e6f8e', label: '#2e6f8e' },
-  { title: 'MAVİ SAAT', by: 'Leyla Tunç', paper: '#223a6b', ink: '#f0e6cf', accent: '#e8b4c8', label: '#e8b4c8' },
+  { title: 'GECE VAPURU', by: 'Nermin Aksoy', paper: '#d8d2c4', ink: '#17181a', accent: '#c8502a', label: '#c8502a' },
+  { title: 'KADİFE', by: 'Orhan Deniz Beşlisi', paper: '#1b1c1f', ink: '#e4ded0', accent: '#8d8a82', label: '#d8d2c4' },
+  { title: 'BAHÇE KATI', by: 'Sevim & Komşular', paper: '#5d665c', ink: '#eae5d6', accent: '#c2bfae', label: '#8c9a86' },
+  { title: 'TÜPLÜ TV', by: 'Antenler', paper: '#b9652e', ink: '#17181a', accent: '#e6dcc6', label: '#b9652e' },
+  { title: 'MAVİ SAAT', by: 'Leyla Tunç', paper: '#2c3a4a', ink: '#dfe0dc', accent: '#9fb0bd', label: '#6f8496' },
 ] as const
 
 export const cover = (i: number) =>
@@ -211,14 +139,16 @@ export const cover = (i: number) =>
     c.strokeRect(22, 22, w - 44, w - 44)
   })
 
-/** Old mirror glass: a dim room with one slant of light across it. */
-export const mirrorGlass = () =>
-  paint(256, 256, (c, w) => {
-    const g = c.createLinearGradient(0, 0, w, w)
-    for (const [at, colour] of [[0, '#5d6f66'], [0.34, '#8b9a8e'], [0.42, '#dfe5d8'], [0.5, '#76857b'], [0.62, '#a9b4a6'], [1, '#2c3b35']] as const)
-      g.addColorStop(at, colour)
-    c.fillStyle = g
+/** Brushed metal. */
+export const brushed = () =>
+  paint(512, 512, (c, w) => {
+    const random = seeded(12)
+    c.fillStyle = '#9a9da1'
     c.fillRect(0, 0, w, w)
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = `rgba(${random() > 0.5 ? '255,255,255' : '40,42,46'}, ${random() * 0.12})`
+      c.fillRect(random() * w - 60, random() * w, 40 + random() * 200, 1)
+    }
   })
 
 export const vinyl = (label: string) =>

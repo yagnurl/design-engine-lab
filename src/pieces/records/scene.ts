@@ -10,9 +10,9 @@ export function mountRecords(host: HTMLElement) {
   studio.scene.add(root)
   studio.scene.environmentIntensity = 0.6
 
-  studio.scene.add(new THREE.HemisphereLight('#ffe9c8', '#1a1410', 0.55))
-  studio.key.color.set('#ffe2bd')
-  studio.key.intensity = 2.1
+  studio.scene.add(new THREE.HemisphereLight('#dfe6ee', '#1c1a18', 0.5))
+  studio.key.color.set('#f4efe8')
+  studio.key.intensity = 1.9
   studio.key.position.set(-5, 7, 11)
   studio.key.shadow.radius = 4
   studio.key.shadow.blurSamples = 16
@@ -21,10 +21,10 @@ export function mountRecords(host: HTMLElement) {
 
   const elevation = 0.17
   const view: View = {
-    target: new THREE.Vector3(0, 0.22, 0.6),
+    target: new THREE.Vector3(0, -0.1, 0.6),
     from: new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)),
-    width: 14.2,
-    height: 8.5,
+    width: 14.6,
+    height: 9,
     fit: 'contain',
   }
 
