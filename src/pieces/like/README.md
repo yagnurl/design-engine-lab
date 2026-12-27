@@ -1,6 +1,6 @@
 # İlmek ilmek beğeni
 
-Yeni açılmış bir hesabın ilk gönderisi henüz beğeni almadı. Kalbe dokununca kamera yaklaşır, iğne kalbi kırmızı iplikle ilmek ilmek işler ve sayaç 1 olur.
+Yeni açılmış bir hesabın ilk gönderisi henüz beğeni almadı. Kalbe dokununca kamera yaklaşır, iğne kumaşın arkasından çıkıp geri girerek kalbi zincir ilmeğiyle işler ve sayaç 1 olur.
 
 - Kalbe dokun: işlenir. Bir daha dokun: sökülür.
 - İşlenmiş kalbi tutup çek: ip elinle birlikte uzar, dikişler sökülür.

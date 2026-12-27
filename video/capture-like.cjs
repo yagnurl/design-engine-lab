@@ -6,7 +6,7 @@ const path = require('path')
 
 const out = process.env.OUT || path.join(__dirname, 'public/footage-like')
 const FPS = 30
-const END = 9.6
+const END = 11.2
 const CLICK = 2.3
 
 // The pointer, as [seconds, x from the heart, y from the heart, opacity].

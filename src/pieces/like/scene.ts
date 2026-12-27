@@ -1,5 +1,5 @@
-import { clamp, lerp, prefersReducedMotion, runLoop, smooth } from '../../lab/motion'
-import { HEART, type Point, RED, drawStitch, heartPoint, heartStitches } from './stitches'
+import { clamp, lerp, prefersReducedMotion, seeded, runLoop, smooth } from '../../lab/motion'
+import { HEART, type Point, RED, drawHole, drawLink, heartLinks, heartPoint } from './stitches'
 
 // All lengths are in the post's own pixels unless said otherwise.
 const POST = { width: 1097, height: 790 }
@@ -7,7 +7,7 @@ const AT: Point = [617, 748] // the middle of the heart
 const SIZE = 34 // how wide the heart is
 const PAD = 560 // the square the canvas covers, centred on the heart
 const CLOSE = 5 // how near the camera comes
-const SEW = 2.8 // seconds to fill the heart
+const NEEDLE = 26 // how long the needle is
 
 /** The post, the needle and the thread. Returns the way to take it all down. */
 export function mountEmbroidery(
@@ -19,8 +19,11 @@ export function mountEmbroidery(
 ) {
   const c = canvas.getContext('2d')!
   const calm = prefersReducedMotion()
-  const stitches = heartStitches()
-  const all = stitches.length
+  const links = heartLinks()
+  const all = links.length
+  // Finished stitches are painted once, onto their own sheet.
+  const work = document.createElement('canvas')
+  let worked = 0
 
   let fit = 1
   let dirty = true
@@ -37,7 +40,8 @@ export function mountEmbroidery(
   const resize = () => {
     fit = Math.max(0.2, Math.min((stage.clientWidth - 48) / POST.width, (stage.clientHeight - 210) / POST.height, 1.15))
     const side = Math.min(3200, Math.round(PAD * fit * CLOSE * Math.min(window.devicePixelRatio, 2)))
-    canvas.width = canvas.height = side
+    canvas.width = canvas.height = work.width = work.height = side
+    worked = 0
     dirty = true
   }
 
@@ -106,7 +110,8 @@ export function mountEmbroidery(
     const sewing = liked && !grip && sewn < all
     // The needle waits for the camera to arrive.
     if (sewing && (!following || near > 0.85)) {
-      sewn = Math.min(all, sewn + (all / SEW) * dt)
+      // The first few stitches slowly enough to follow the needle, then quickly.
+      sewn = Math.min(all, sewn + lerp(2.4, 58, smooth((sewn - 4) / 22)) * dt)
       if (sewn === all) rest = following ? 0.7 : 0
       dirty = true
     }
@@ -146,22 +151,20 @@ export function mountEmbroidery(
     line(points, 0.8, RED.body)
   }
 
-  const drawNeedle = (tip: Point) => {
-    const lift = (0.5 + 0.5 * Math.sin(time * 24)) * 6 + (1 - needle) * 90
-    const x = tip[0] + lift * 0.5
-    const y = tip[1] - lift
-    const angle = 0.5 + Math.sin(time * 8) * 0.06
-    const length = 40
-    const eye: Point = [x + Math.sin(angle) * (length - 3), y - Math.cos(angle) * (length - 3)]
-    c.globalAlpha = clamp(needle * 1.6)
-    const sway = Math.sin(time * 6) * 7
-    floss([tip, [tip[0] - 16 + sway, tip[1] - 22], [eye[0] - 26, eye[1] + 12 - sway], eye])
-    floss([eye, [eye[0] + 24, eye[1] - 12], [eye[0] + 24 + sway, eye[1] + 34], [eye[0] + 62, eye[1] + 58]])
-
+  /** The needle, of which `out` of its length stands clear of the cloth. */
+  const drawNeedle = (end: Point, angle: number, out: number, rising: boolean) => {
+    if (out <= 0.02) return
+    const shown = NEEDLE * out
+    // Coming up, the point leads and the hole hides the eye; going down, the other way about.
+    const tip: Point = rising ? [end[0] + Math.sin(angle) * shown, end[1] - Math.cos(angle) * shown] : end
+    const head = rising ? angle + Math.PI : angle
     c.save()
-    c.translate(x, y)
-    c.rotate(angle)
-    const steel = c.createLinearGradient(-1.4, 0, 1.4, 0)
+    c.translate(...tip)
+    c.rotate(head)
+    c.beginPath()
+    c.rect(-4, -shown, 8, shown)
+    c.clip()
+    const steel = c.createLinearGradient(-1.1, 0, 1.1, 0)
     steel.addColorStop(0, '#5f6972')
     steel.addColorStop(0.35, '#ffffff')
     steel.addColorStop(0.65, '#a3adb5')
@@ -169,17 +172,80 @@ export function mountEmbroidery(
     c.fillStyle = steel
     c.beginPath()
     c.moveTo(0, 0)
-    c.quadraticCurveTo(1.3, -9, 1.3, -length + 4)
-    c.quadraticCurveTo(1.3, -length, 0, -length)
-    c.quadraticCurveTo(-1.3, -length, -1.3, -length + 4)
-    c.quadraticCurveTo(-1.3, -9, 0, 0)
+    c.quadraticCurveTo(1, -6, 1, -NEEDLE + 3)
+    c.quadraticCurveTo(1, -NEEDLE, 0, -NEEDLE)
+    c.quadraticCurveTo(-1, -NEEDLE, -1, -NEEDLE + 3)
+    c.quadraticCurveTo(-1, -6, 0, 0)
     c.fill()
     c.fillStyle = RED.dark
     c.beginPath()
-    c.ellipse(0, -length + 3.5, 0.55, 2.2, 0, 0, Math.PI * 2)
+    c.ellipse(0, -NEEDLE + 2.8, 0.42, 1.7, 0, 0, Math.PI * 2)
     c.fill()
     c.restore()
-    c.globalAlpha = 1
+  }
+
+  /**
+   * One stitch of the hand: up through the first hole, over, down through the second.
+   * The floss runs from the needle's eye, or into the hole while the eye is under the cloth.
+   */
+  const drawHand = (from: Point, to: Point, u: number) => {
+    const rising = u < 0.22
+    const falling = u > 0.68
+    const over = smooth((u - 0.22) / 0.46)
+    const arc = Math.sin(over * Math.PI) * 12
+    const lean = 0.5
+    const dx = Math.sin(lean)
+    const dy = -Math.cos(lean)
+    const out = rising ? smooth(u / 0.22) : falling ? 1 - smooth((u - 0.68) / 0.32) : 1
+    let eye: Point
+    let tip: Point = to
+    let turn = lean
+    if (rising) eye = from
+    else if (falling) eye = [to[0] + dx * NEEDLE * out * 0.9, to[1] + dy * NEEDLE * out * 0.9]
+    else {
+      // Over in an arc, the eye leading the thread while the point swings from up to down.
+      eye = [
+        lerp(from[0] + dx * 3, to[0] + dx * (NEEDLE - 3), over),
+        lerp(from[1] + dy * 3, to[1] + dy * (NEEDLE - 3), over) - arc,
+      ]
+      const point = lean + Math.PI * over
+      tip = [eye[0] + Math.sin(point) * (NEEDLE - 3), eye[1] - Math.cos(point) * (NEEDLE - 3)]
+      turn = point + Math.PI
+    }
+    floss([from, [from[0] - 10, from[1] - 14], [eye[0] - 12, eye[1] + 8], eye])
+    tail(eye)
+    drawNeedle(rising ? from : tip, turn, out, rising)
+  }
+  /** The rest of the floss, trailing off to the reel. */
+  const tail = (eye: Point) => {
+    const sway = Math.sin(time * 5) * 5
+    floss([eye, [eye[0] + 20, eye[1] - 8], [eye[0] + 18 + sway, eye[1] + 30], [AT[0] + 66, AT[1] + 46]])
+  }
+
+  /** A patch of weave, seen only up close: something for the thread to pass through. */
+  const cloth = (alpha: number) => {
+    if (alpha <= 0) return
+    const random = seeded(5)
+    const reach = 44
+    c.lineWidth = 0.45
+    for (let v = -reach; v <= reach; v += 1.3) {
+      for (const flat of [true, false]) {
+        const half = Math.sqrt(reach * reach - v * v)
+        const g = flat
+          ? c.createLinearGradient(AT[0] - half, 0, AT[0] + half, 0)
+          : c.createLinearGradient(0, AT[1] - half, 0, AT[1] + half)
+        const tone = `rgba(120, 112, 100, ${alpha * (0.1 + random() * 0.1) * (1 - (v / reach) ** 2)})`
+        g.addColorStop(0, 'rgba(120, 112, 100, 0)')
+        g.addColorStop(0.3, tone)
+        g.addColorStop(0.7, tone)
+        g.addColorStop(1, 'rgba(120, 112, 100, 0)')
+        c.strokeStyle = g
+        c.beginPath()
+        if (flat) (c.moveTo(AT[0] - half, AT[1] + v), c.lineTo(AT[0] + half, AT[1] + v))
+        else (c.moveTo(AT[0] + v, AT[1] - half), c.lineTo(AT[0] + v, AT[1] + half))
+        c.stroke()
+      }
+    }
   }
 
   const k = SIZE / HEART.width
@@ -202,30 +268,51 @@ export function mountEmbroidery(
     const res = canvas.width / PAD
     c.resetTransform()
     c.clearRect(0, 0, canvas.width, canvas.height)
-    c.setTransform(res, 0, 0, res, (PAD / 2 - AT[0]) * res, (PAD / 2 - AT[1]) * res)
+    const post2canvas = [res, 0, 0, res, (PAD / 2 - AT[0]) * res, (PAD / 2 - AT[1]) * res] as const
+    c.setTransform(...post2canvas)
     c.lineJoin = c.lineCap = 'round'
+    cloth(n)
 
     // The icon itself: a heart outline, waiting to be filled.
     c.beginPath()
     for (let i = 0; i <= 200; i++) c.lineTo(...place(heartPoint((i / 200) * Math.PI * 2)))
     c.closePath()
-    c.lineWidth = 2.5
-    c.strokeStyle = sewn > 0 ? 'rgba(217, 26, 54, 0.45)' : '#536471'
+    c.lineWidth = sewn > 0 ? 0.8 : 2.5
+    c.strokeStyle = sewn > 0 ? 'rgba(217, 26, 54, 0.35)' : '#536471'
     c.stroke()
 
     const whole = Math.floor(sewn)
     const part = sewn - whole
+    /** Draws in heart units. */
+    const inHeart = (ctx: CanvasRenderingContext2D, draw: () => void) => {
+      ctx.save()
+      ctx.translate(AT[0], AT[1])
+      ctx.scale(k, k)
+      ctx.translate(0, -HEART.middle)
+      draw()
+      ctx.restore()
+    }
+    const w = work.getContext('2d')!
+    if (whole < worked) {
+      w.resetTransform()
+      w.clearRect(0, 0, work.width, work.height)
+      worked = 0
+    }
+    w.setTransform(...post2canvas)
+    inHeart(w, () => {
+      while (worked < whole) drawLink(w, links[worked++])
+    })
     c.save()
-    c.translate(AT[0], AT[1])
-    c.scale(k, k)
-    c.translate(0, -HEART.middle)
-    for (let i = 0; i < whole; i++) drawStitch(c, stitches[i])
-    if (part > 0) drawStitch(c, stitches[whole], part)
+    c.resetTransform()
+    c.drawImage(work, 0, 0)
     c.restore()
 
-    const s = stitches[Math.min(whole, all - 1)]
-    const along = whole < all ? part : 1
-    const tip = place([lerp(s.a[0], s.b[0], along), lerp(s.a[1], s.b[1], along)])
+    const link = links[Math.min(whole, all - 1)]
+    // The loop follows the needle across, then the needle takes it down.
+    const grown = smooth((part - 0.18) / 0.7)
+    if (whole < all && part > 0) inHeart(c, () => drawLink(c, link, grown))
+    const last = whole < all ? link.p : link.q
+    const tip = place(sewn > 0 ? last : links[0].p)
     if (grip?.moved) {
       const [x, y] = grip.to
       floss([tip, [lerp(tip[0], x, 0.3), lerp(tip[1], y, 0.3) + 24], [lerp(tip[0], x, 0.7), lerp(tip[1], y, 0.7) + 24], [x, y]])
@@ -233,7 +320,14 @@ export function mountEmbroidery(
       const wave = Math.sin(time * 30) * 18
       floss([tip, [tip[0] + 30, tip[1] - 20 + wave], [tip[0] + 55, tip[1] - 70 - wave], [tip[0] + 110, tip[1] - 100]])
     }
-    if (needle > 0 && !grip) drawNeedle(tip)
+    if (needle > 0 && !grip && liked && whole < all && (!following || near > 0.85)) {
+      c.globalAlpha = 1
+      inHeart(c, () => {
+        drawHole(c, link.p)
+        if (part > 0.68) drawHole(c, link.q)
+      })
+      drawHand(place(link.p), place(link.q), part)
+    }
   }
 
   resize()

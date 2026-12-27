@@ -24,7 +24,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition
       id="LikeDemo"
       component={LikeDemo}
-      durationInFrames={288}
+      durationInFrames={336}
       fps={30}
       width={1920}
       height={1080}
