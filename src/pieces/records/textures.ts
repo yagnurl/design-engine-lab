@@ -21,123 +21,139 @@ const circle = (c: CanvasRenderingContext2D, x: number, y: number, r: number, fi
   c.fill()
 }
 
-export const walnut = (base = '#4a2a18') =>
-  paint(1024, 512, (c, w, h) => {
-    const random = seeded(21)
-    c.fillStyle = base
-    c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 260; i++) {
-      const y = random() * h
-      c.strokeStyle = random() > 0.5 ? `rgba(20, 8, 2, ${0.1 + random() * 0.3})` : `rgba(190, 120, 70, ${random() * 0.16})`
-      c.lineWidth = 0.6 + random() * 5
-      c.beginPath()
-      c.moveTo(0, y)
-      const bend = (random() - 0.5) * 60
-      c.bezierCurveTo(w * 0.3, y + bend, w * 0.7, y - bend, w, y + (random() - 0.5) * 30)
-      c.stroke()
-    }
-  })
+/** Fine brush strokes and a few soft bands of light: what makes flat grey read as steel. */
+const brush = (c: CanvasRenderingContext2D, w: number, h: number, base: string, seed: number) => {
+  const random = seeded(seed)
+  c.fillStyle = base
+  c.fillRect(0, 0, w, h)
+  const bands = c.createLinearGradient(0, 0, w, h)
+  for (const [at, tone] of [[0, -0.1], [0.24, 0.3], [0.42, -0.06], [0.68, 0.18], [1, -0.14]])
+    bands.addColorStop(at, tone > 0 ? `rgba(255, 255, 255, ${tone})` : `rgba(20, 24, 28, ${-tone})`)
+  c.fillStyle = bands
+  c.fillRect(0, 0, w, h)
+  for (let k = 0; k < h * 2.4; k++) {
+    c.fillStyle = random() > 0.5 ? `rgba(255, 255, 255, ${random() * 0.11})` : `rgba(15, 18, 22, ${random() * 0.09})`
+    c.fillRect(random() * w - w * 0.3, random() * h, w * (0.2 + random() * 0.8), 0.6 + random() * 1.2)
+  }
+}
+
+export const steel = (base = '#b9bcc0') => paint(1024, 512, (c, w, h) => brush(c, w, h, base, 21))
 
 /** Sleeves drawn for this piece: no real artists, no real covers. */
 export const RECORDS = [
-  { title: 'GECE VAPURU', by: 'Nermin Aksoy', paper: '#efe3c8', ink: '#233a3c', accent: '#c65a2e', label: '#c65a2e' },
-  { title: 'KADİFE', by: 'Orhan Deniz Beşlisi', paper: '#a9432a', ink: '#f3e2bd', accent: '#e0a83f', label: '#e0a83f' },
-  { title: 'BAHÇE KATI', by: 'Sevim & Komşular', paper: '#6b7340', ink: '#f1e7ca', accent: '#e8b86a', label: '#8b9354' },
-  { title: 'TÜPLÜ TV', by: 'Antenler', paper: '#d9a02f', ink: '#2c1d12', accent: '#2f5d62', label: '#2f5d62' },
-  { title: 'MAVİ SAAT', by: 'Leyla Tunç', paper: '#2f5d62', ink: '#f1e6cc', accent: '#e58f6a', label: '#e58f6a' },
+  { title: 'GECE VAPURU', by: 'Nermin Aksoy' },
+  { title: 'KADİFE', by: 'Orhan Deniz Beşlisi' },
+  { title: 'BAHÇE KATI', by: 'Sevim & Komşular' },
+  { title: 'TÜPLÜ TV', by: 'Antenler' },
+  { title: 'MAVİ SAAT', by: 'Leyla Tunç' },
 ] as const
 
+/** The motif and the lettering of a sleeve, in one flat colour. */
+const motif = (c: CanvasRenderingContext2D, i: number, w: number, tone: string) => {
+  c.fillStyle = c.strokeStyle = tone
+  c.lineWidth = 14
+  if (i === 0) {
+    circle(c, w * 0.64, w * 0.43, w * 0.15, tone)
+    for (let k = 0; k < 6; k++) {
+      c.beginPath()
+      for (let x = 60; x <= w - 60; x += 8) c.lineTo(x, w * 0.63 + k * 40 + Math.sin(x / 46 + k) * 13)
+      c.stroke()
+    }
+  } else if (i === 1) {
+    c.lineWidth = 30
+    for (let r = 50; r < 260; r += 68) {
+      c.beginPath()
+      c.arc(w / 2, w * 0.6, r, 0, Math.PI * 2)
+      c.stroke()
+    }
+  } else if (i === 2) {
+    for (let k = 0; k < 8; k++) {
+      c.save()
+      c.translate(w / 2, w * 0.6)
+      c.rotate((k * Math.PI) / 4)
+      c.beginPath()
+      c.ellipse(0, -130, 56, 125, 0, 0, Math.PI * 2)
+      c.stroke()
+      c.restore()
+    }
+    circle(c, w / 2, w * 0.6, 58, tone)
+  } else if (i === 3) {
+    c.beginPath()
+    c.roundRect(w * 0.16, w * 0.33, w * 0.68, w * 0.52, 70)
+    c.stroke()
+    c.beginPath()
+    c.roundRect(w * 0.22, w * 0.39, w * 0.45, w * 0.4, 46)
+    c.fill()
+    for (const y of [0.48, 0.6]) circle(c, w * 0.755, w * y, 30, tone)
+    c.beginPath()
+    c.moveTo(w * 0.4, w * 0.275)
+    c.lineTo(w / 2, w * 0.33)
+    c.lineTo(w * 0.64, w * 0.265)
+    c.stroke()
+  } else {
+    // A crescent: the outer circle, bitten by a second one.
+    c.beginPath()
+    c.arc(w / 2, w * 0.6, w * 0.26, 0.2, Math.PI * 1.52)
+    c.bezierCurveTo(w * 0.34, w * 0.5, w * 0.46, w * 0.8, w * 0.755, w * 0.652)
+    c.fill()
+    for (const [x, y] of [[0.16, 0.36], [0.82, 0.34], [0.8, 0.82], [0.18, 0.8], [0.66, 0.46]]) circle(c, w * x, w * y, 9, tone)
+  }
+  c.textAlign = 'center'
+  c.font = '800 84px "Schibsted Grotesk Variable", sans-serif'
+  c.fillText(RECORDS[i].title, w / 2, 126, w - 90)
+  c.font = '700 44px "Schibsted Grotesk Variable", sans-serif'
+  c.fillText(RECORDS[i].by, w / 2, 188)
+  c.lineWidth = 5
+  c.strokeRect(26, 26, w - 52, w - 52)
+}
+
+/** An etched plate: a lit lower edge first, then the dark cut over it. */
 export const cover = (i: number) =>
   paint(768, 768, (c, w) => {
-    const r = RECORDS[i]
-    c.fillStyle = r.paper
-    c.fillRect(0, 0, w, w)
-    c.fillStyle = r.accent
-    if (i === 0) {
-      circle(c, w * 0.64, w * 0.47, w * 0.2, r.accent)
-      c.strokeStyle = r.ink
-      c.lineWidth = 14
-      for (let k = 0; k < 6; k++) {
-        c.beginPath()
-        for (let x = 0; x <= w; x += 8) c.lineTo(x, w * 0.56 + k * 42 + Math.sin(x / 46 + k) * 14)
-        c.stroke()
-      }
-    } else if (i === 1) {
-      for (let k = 9; k > 0; k--) circle(c, w / 2, w * 0.62, k * 40, k % 2 ? r.accent : r.paper)
-    } else if (i === 2) {
-      for (let k = 0; k < 8; k++) {
-        c.save()
-        c.translate(w / 2, w * 0.58)
-        c.rotate((k * Math.PI) / 4)
-        c.beginPath()
-        c.ellipse(0, -130, 62, 135, 0, 0, Math.PI * 2)
-        c.fill()
-        c.restore()
-      }
-      circle(c, w / 2, w * 0.58, 74, r.ink)
-    } else if (i === 3) {
-      c.beginPath()
-      c.roundRect(w * 0.16, w * 0.3, w * 0.68, w * 0.52, 70)
-      c.fill()
-      c.fillStyle = r.ink
-      c.beginPath()
-      c.roundRect(w * 0.22, w * 0.36, w * 0.45, w * 0.4, 46)
-      c.fill()
-      for (const y of [0.45, 0.57]) circle(c, w * 0.755, w * y, 30, r.paper)
-      c.strokeStyle = r.ink
-      c.lineWidth = 14
-      c.beginPath()
-      c.moveTo(w * 0.4, w * 0.245)
-      c.lineTo(w / 2, w * 0.31)
-      c.lineTo(w * 0.64, w * 0.235)
-      c.stroke()
-    } else {
-      circle(c, w / 2, w * 0.6, w * 0.27, r.accent)
-      circle(c, w * 0.6, w * 0.54, w * 0.23, r.paper)
-      for (const [x, y] of [[0.16, 0.36], [0.82, 0.34], [0.76, 0.78], [0.2, 0.76], [0.5, 0.3]])
-        circle(c, w * x, w * y, 9, r.ink)
-    }
-    c.fillStyle = r.ink
-    c.textAlign = 'center'
-    c.font = '800 84px "Schibsted Grotesk Variable", sans-serif'
-    c.fillText(r.title, w / 2, 118, w - 70)
-    c.font = '500 36px "Schibsted Grotesk Variable", sans-serif'
-    c.fillText(r.by, w / 2, 170)
-    c.strokeStyle = r.ink
-    c.globalAlpha = 0.35
-    c.lineWidth = 4
-    c.strokeRect(22, 22, w - 44, w - 44)
+    brush(c, w, w, '#b4b7bb', 40 + i)
+    c.save()
+    c.translate(3, 3)
+    motif(c, i, w, 'rgba(255, 255, 255, 0.75)')
+    c.restore()
+    motif(c, i, w, 'rgba(38, 42, 48, 0.82)')
   })
 
 export const contactShadow = () =>
   paint(512, 320, (c) => {
     c.filter = 'blur(26px)'
-    c.fillStyle = 'rgba(70, 48, 24, 0.34)'
+    c.fillStyle = 'rgba(30, 34, 40, 0.3)'
     c.fillRect(92, 66, 328, 188)
   })
 
-export const vinyl = (label: string) =>
+/** A record turned on a lathe: rings of grooves and two wedges of glare. */
+export const vinyl = (i: number) =>
   paint(1024, 1024, (c, w) => {
     const mid = w / 2
-    circle(c, mid, mid, mid, '#0d0c0d')
-    for (let r = mid * 0.38; r < mid - 8; r += 5) {
-      c.strokeStyle = `rgba(255, 255, 255, ${0.025 + ((r * 7) % 11) * 0.004})`
-      c.lineWidth = 1.6
+    const random = seeded(60 + i)
+    circle(c, mid, mid, mid, '#8f9398')
+    const shine = c.createConicGradient(0.6, mid, mid)
+    for (const [at, tone] of [[0, '#7d8186'], [0.1, '#e9ebed'], [0.22, '#83878c'], [0.36, '#a9adb1'], [0.5, '#74787d'], [0.6, '#dfe2e4'], [0.72, '#7f8388'], [0.87, '#b0b4b8'], [1, '#7d8186']] as const)
+      shine.addColorStop(at, tone)
+    circle(c, mid, mid, mid - 5, shine as unknown as string)
+    for (let r = mid * 0.36; r < mid - 8; r += 4) {
+      c.strokeStyle = random() > 0.45 ? `rgba(20, 24, 30, ${0.08 + random() * 0.22})` : `rgba(255, 255, 255, ${random() * 0.25})`
+      c.lineWidth = 0.8 + random() * 1.8
       c.beginPath()
       c.arc(mid, mid, r, 0, Math.PI * 2)
       c.stroke()
     }
-    // Two soft wedges of reflected light.
-    const shine = c.createConicGradient(0.6, mid, mid)
-    for (const [at, a] of [[0, 0], [0.08, 0.16], [0.17, 0], [0.5, 0], [0.58, 0.12], [0.67, 0], [1, 0]])
-      shine.addColorStop(at, `rgba(255, 245, 225, ${a})`)
-    circle(c, mid, mid, mid - 4, shine as unknown as string)
-    circle(c, mid, mid, mid * 0.33, label)
-    c.strokeStyle = 'rgba(0, 0, 0, 0.4)'
-    c.lineWidth = 6
-    c.beginPath()
-    c.arc(mid, mid, mid * 0.27, 0, Math.PI * 2)
-    c.stroke()
-    circle(c, mid, mid - mid * 0.17, mid * 0.035, 'rgba(0, 0, 0, 0.55)')
-    circle(c, mid, mid, mid * 0.03, '#d8d3c8')
+    circle(c, mid, mid, mid * 0.33, '#c3c6c9')
+    c.strokeStyle = 'rgba(30, 34, 40, 0.55)'
+    c.lineWidth = 5
+    for (const r of [0.33, 0.29]) {
+      c.beginPath()
+      c.arc(mid, mid, mid * r, 0, Math.PI * 2)
+      c.stroke()
+    }
+    c.fillStyle = '#2a2e33'
+    c.textAlign = 'center'
+    c.font = '800 34px "Schibsted Grotesk Variable", sans-serif'
+    c.fillText(RECORDS[i].title, mid, mid - 62, mid * 0.45)
+    circle(c, mid, mid + 80, 10, '#2a2e33')
+    circle(c, mid, mid, mid * 0.03, '#3a3e44')
   })
