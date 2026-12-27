@@ -23,7 +23,9 @@ export function seeded(seed: number) {
 declare global {
   interface Window {
     /** Present with `?capture` in the URL: advances the piece by hand, for frame-exact recording. */
-    __step?: (seconds: number) => void
+    __step?: (seconds: number, draw?: boolean) => void
+    /** Zooms the shot by `scale` around a point given as fractions of the frame. */
+    __crop?: (scale: number, x: number, y: number) => void
   }
 }
 
@@ -32,10 +34,10 @@ export const isCapturing = () => new URLSearchParams(location.search).has('captu
 /** Runs a piece. With `?capture` in the URL nothing moves until `window.__step` is called. */
 export function runLoop(update: (dt: number) => void, render: () => void) {
   if (isCapturing()) {
-    window.__step = (seconds) => {
+    window.__step = (seconds, draw = true) => {
       const n = Math.max(1, Math.round(seconds * 60))
       for (let i = 0; i < n; i++) update(seconds / n)
-      render()
+      if (draw) render()
     }
     render()
     return () => {

@@ -40,4 +40,4 @@ Galeri klasörü kendisi bulur. Parçanın adresi `#<ad>` olur.
 
 ## Video çekmek
 
-Adrese `?capture` eklenince (`/?capture#lace`) animasyon durur ve `window.__step(saniye)` çağrısını bekler. Böylece bir betik her kare için ekran görüntüsü alıp akıcı bir video çıkarabilir.
+Adrese `?capture` eklenince (`/?capture#lace`) animasyon durur ve `window.__step(saniye)` çağrısını bekler. Böylece bir betik her kare için ekran görüntüsü alıp akıcı bir video çıkarabilir. `window.__crop(ölçek, x, y)` görüntünün bir noktasına yaklaşır.

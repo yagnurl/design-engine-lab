@@ -102,6 +102,16 @@ export function createStudio(host: HTMLElement, onResize: () => void) {
   })
   observer.observe(host)
 
+  if (isCapturing())
+    window.__crop = (scale, x, y) => {
+      const w = host.clientWidth
+      const h = host.clientHeight
+      const at = (f: number, size: number) =>
+        Math.min(size - size / scale, Math.max(0, f * size - size / scale / 2))
+      camera.setViewOffset(w, h, at(x, w), at(y, h), w / scale, h / scale)
+      renderer.render(scene, camera)
+    }
+
   return {
     scene,
     key,
@@ -133,6 +143,7 @@ export function createStudio(host: HTMLElement, onResize: () => void) {
     render: () => renderer.render(scene, camera),
     dispose() {
       observer.disconnect()
+      delete window.__crop
       disposeTree(scene)
       key.dispose()
       env.dispose()
