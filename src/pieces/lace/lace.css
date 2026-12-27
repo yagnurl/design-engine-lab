@@ -1,0 +1,83 @@
+.lace,
+.lace-view {
+  position: absolute;
+  inset: 0;
+}
+
+.lace-view {
+  touch-action: none;
+}
+
+.lace-view canvas {
+  display: block;
+}
+
+.lace-controls {
+  position: absolute;
+  z-index: 3;
+  right: clamp(16px, 2.4vw, 32px);
+  bottom: clamp(16px, 2.4vw, 32px);
+  display: flex;
+  gap: 8px;
+}
+
+.lace-controls button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(28, 28, 30, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  color: #1c1c1e;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.lace-controls button:hover {
+  border-color: rgba(28, 28, 30, 0.5);
+}
+
+/* A quieter caption than the gallery's default, so the object has the room. */
+.stage:has(.lace) > footer h1 {
+  max-width: none;
+  font-size: 18px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+.stage:has(.lace) > footer p {
+  margin-top: 2px;
+  color: #6c6b68;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .stage:has(.lace) > footer {
+    bottom: 68px;
+  }
+}
+
+/* Full screen is the saver itself, so everything but the way out steps aside. */
+.stage:has(.lace[data-full='true']) > :is(nav, footer) {
+  visibility: hidden;
+}
+
+.lace[data-full='true'] .lace-controls:not(:hover, :focus-within) {
+  opacity: 0;
+}
+
+@media (max-width: 640px) {
+  .lace-controls {
+    right: auto;
+    left: 16px;
+    top: 68px;
+    bottom: auto;
+  }
+}
+
+/* A tall window can't show a wide screen edge to edge. */
+@media (max-aspect-ratio: 1 / 1) {
+  .lace[data-full='false'] .lace-controls button:last-child {
+    display: none;
+  }
+}

@@ -1,0 +1,152 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  font: 16px/1.5 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  background: #fff;
+  color: #14161a;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* Index */
+
+.index header {
+  padding: clamp(40px, 7vw, 96px) clamp(20px, 4vw, 56px) clamp(28px, 4vw, 56px);
+}
+
+.index h1 {
+  font-size: clamp(44px, 9.4vw, 148px);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+
+.index header p {
+  margin-top: 0.9em;
+  font-size: clamp(18px, 2vw, 26px);
+  line-height: 1.3;
+}
+
+.index ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+  list-style: none;
+}
+
+/* An odd one out takes the full width instead of leaving a hole. */
+.index li:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.index li a {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+.index li a:focus-visible {
+  outline-offset: -8px;
+}
+
+.index img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.index li a:hover img {
+  transform: scale(1.02);
+}
+
+.index li span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: clamp(16px, 2.4vw, 32px);
+  font-size: clamp(15px, 1.3vw, 19px);
+}
+
+.index li strong {
+  display: block;
+  font-weight: 650;
+}
+
+/* Stage: the frame around a single piece */
+
+.stage {
+  position: relative;
+  height: 100dvh;
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.stage > nav,
+.stage > footer {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  padding: clamp(16px, 2.4vw, 32px);
+  pointer-events: none;
+}
+
+.stage > nav {
+  top: 0;
+  font-weight: 550;
+}
+
+.stage > nav a {
+  display: inline-block;
+  padding: 10px 0;
+  pointer-events: auto;
+}
+
+.stage > nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.stage > footer {
+  bottom: 0;
+}
+
+.stage > footer h1 {
+  max-width: 12em;
+  font-size: clamp(26px, 3vw, 46px);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.stage > footer p {
+  margin-top: 0.5em;
+}
+
+@media (max-width: 640px) {
+  .index ul {
+    grid-template-columns: 1fr;
+  }
+
+  .index img {
+    aspect-ratio: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .index img {
+    transition: none;
+  }
+}
