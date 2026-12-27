@@ -9,21 +9,28 @@ const dry = process.argv[2] === 'dry'
 const FPS = 30
 const W = 1920
 const H = 1080
-const END = 17.5
+const END = 16
 
+// The story: an idle desktop, the lace floats down, a small tug, a pull, and it goes back by itself.
 // Keyframes as [seconds, x, y]. Positions are in the frame before any zoom.
 const POINTER = [
-  [0, 1500, 900], [1.2, 1500, 900], [2.8, 985, 372], [3.3, 985, 372], [4.6, 1010, 480],
-  [6.4, 1120, 790], [6.9, 1120, 790], [8.0, 1330, 700], [8.9, 1320, 705], [10.0, 1062, 774],
-  [10.5, 1062, 774], [12.0, 1030, 500], [13.2, 962, 262], [13.7, 962, 262], [15.4, 1400, 600],
-  [END, 1440, 640],
+  [0, 1560, 760], [0.3, 1560, 760], [1.3, 1390, 640], [4.9, 1390, 640], [5.9, 970, 398],
+  [6.1, 970, 398], [6.7, 980, 424], [7.0, 980, 424], [7.5, 1000, 420], [7.9, 985, 372],
+  [8.1, 985, 372], [10.0, 1120, 790], [10.4, 1120, 790], [11.8, 1450, 690], [END, 1450, 690],
 ]
 // When the button is held down.
-const DOWN = [[3.1, 6.75], [10.35, 13.5]]
+const DOWN = [[6.05, 7.0], [8.05, 10.25]]
+// The page only feels the mouse in this stretch. Outside it the pointer is just drawn,
+// so the piece counts itself as idle.
+const TOUCHING = [5.0, 10.35]
+// How fast the piece's clock runs from each moment on: slower while the lace floats down,
+// faster through the wait in which nothing on screen moves.
+const SPEED = [[0, 1], [1.8, 0.75], [5.0, 1], [11.0, 2.2], [12.3, 1]]
+// Seconds the piece still counts as busy at the first frame; it covers itself 4 s after a touch.
+const BUSY = 2.2
 // A gentle push in while the lace is being handled: [seconds, scale].
 const ZOOM = [
-  [0, 1], [2.8, 1], [6.2, 1.22], [7.0, 1.22], [8.8, 1.04], [10.3, 1.04], [13.3, 1.15], [13.8, 1.15],
-  [16.2, 1], [END, 1],
+  [0, 1], [5.2, 1], [6.8, 1.14], [7.8, 1.12], [10.0, 1.22], [10.8, 1.22], [12.6, 1], [END, 1],
 ]
 const FOCUS = [0.52, 0.5]
 
@@ -50,7 +57,8 @@ const shown = (v, focus, size, scale) =>
   await page.goto('http://localhost:5199/?capture#lace')
   await page.waitForFunction(() => window.__step)
   await page.addStyleTag({ content: '.stage>nav,.stage>footer,.lace-controls{display:none}' })
-  await page.evaluate(() => window.__step(7))
+  await page.mouse.move(10, 10)
+  await page.evaluate((s) => window.__step(s, false), BUSY)
 
   let down = false
   const track = []
@@ -62,18 +70,23 @@ const shown = (v, focus, size, scale) =>
     const x = shown(px, FOCUS[0], W, scale)
     const y = shown(py, FOCUS[1], H, scale)
     await page.evaluate(([s, fx, fy]) => window.__crop(s, fx, fy), [scale, ...FOCUS])
-    await page.mouse.move(x, y)
+    const touching = t >= TOUCHING[0] && t < TOUCHING[1]
+    if (touching) await page.mouse.move(x, y)
     const want = DOWN.some(([a, b]) => t >= a && t < b)
     if (want !== down) {
       down = want
       await (down ? page.mouse.down() : page.mouse.up())
     }
     const save = !dry || f % 15 === 0
-    const cursor = await page.evaluate((draw) => {
-      window.__step(1 / 30, draw)
-      return document.querySelector('.lace-view').style.cursor
-    }, save)
-    const icon = down ? 'closed' : cursor === 'grab' ? 'open' : 'arrow'
+    const speed = SPEED.findLast(([from]) => t >= from)[1]
+    const cursor = await page.evaluate(
+      ([seconds, draw]) => {
+        window.__step(seconds, draw)
+        return document.querySelector('.lace-view').style.cursor
+      },
+      [speed / FPS, save],
+    )
+    const icon = down ? 'closed' : touching && cursor === 'grab' ? 'open' : 'arrow'
     track.push({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, scale, icon })
     if (save) {
       const file = path.join(out, `f${String(f).padStart(4, '0')}.jpg`)
