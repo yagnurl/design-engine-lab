@@ -310,34 +310,47 @@
   position: absolute;
   display: block;
 }
+/* The same glass as the notifications, only thicker. */
+.wiper .blade,
+.wiper .arm,
+.wiper .yoke {
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.62),
+    rgba(255, 255, 255, 0.16) 24%,
+    rgba(255, 255, 255, 0.08) 58%,
+    rgba(255, 255, 255, 0.4)
+  );
+  box-shadow:
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.85),
+    inset -1px 0 0 rgba(255, 255, 255, 0.45),
+    inset 0 2px 1px rgba(255, 255, 255, 0.8),
+    0 10px 26px -6px rgba(8, 12, 30, 0.5);
+  backdrop-filter: blur(5px) saturate(2.2) brightness(1.18);
+}
 .wiper .blade {
-  left: -7px;
+  left: -11px;
   bottom: 92px;
-  width: 14px;
+  width: 22px;
   height: 598px;
-  border-radius: 7px;
-  background: linear-gradient(90deg, #050506, #2c2d31 38%, #4a4b51 50%, #18191c 66%, #020203);
-  box-shadow: 0 0 22px rgba(0, 0, 0, 0.45);
+  transform: rotate(var(--strain, 0deg));
+  transform-origin: 50% 50%;
 }
 .wiper .arm {
-  left: 9px;
+  left: 10px;
   bottom: 0;
-  width: 9px;
+  width: 13px;
   height: 400px;
-  transform: rotate(-1.6deg);
+  transform: rotate(-1.8deg);
   transform-origin: bottom;
-  border-radius: 5px;
-  background: linear-gradient(90deg, #1b1c1f, #6d6f76 45%, #222327);
-  box-shadow: 8px 6px 14px rgba(0, 0, 0, 0.3);
 }
 .wiper .yoke {
-  left: -8px;
-  bottom: 372px;
-  width: 28px;
-  height: 56px;
+  left: -11px;
+  bottom: 364px;
+  width: 36px;
+  height: 74px;
   z-index: 1;
-  border-radius: 10px;
-  background: linear-gradient(90deg, #121315, #45464c 45%, #141517);
 }
 
 .wiper-controls {
