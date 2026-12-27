@@ -31,8 +31,8 @@ export const INBOX: Note[] = [
 
 /** It keeps coming back. */
 export const UPDATES = [
+  'No rush. I will wait',
   'An update is ready to install',
   'Still ready to install',
   'Update tonight? You always say later',
-  'No rush. I will wait',
 ]

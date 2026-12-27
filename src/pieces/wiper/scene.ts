@@ -335,7 +335,14 @@ export function mountWiper(host: HTMLElement): WiperScene {
   const render = () => {
     for (const card of cards) {
       const fresh = card.mode === 'list' ? smooth(card.age / 0.35) : 1
-      card.el.style.transform = `translate(${card.x - CARD.w / 2}px, ${card.y - CARD.h / 2}px) rotate(${card.angle}deg) scale(${0.9 + 0.1 * fresh})`
+      // The update buzzes twice as it lands, so there is no missing that it is back.
+      let buzz = 0
+      if (card.note.app === 'update' && card.mode === 'list' && !calm)
+        for (const start of [0.55, 1.1]) {
+          const t = (card.age - start) / 0.36
+          if (t > 0 && t < 1) buzz = Math.sin(t * Math.PI * 8) * Math.sin(t * Math.PI) * 4.5
+        }
+      card.el.style.transform = `translate(${card.x - CARD.w / 2 + buzz}px, ${card.y - CARD.h / 2}px) rotate(${card.angle}deg) scale(${0.9 + 0.1 * fresh})`
       card.glass.style.opacity = String(fresh)
       card.glass.style.transform = `translateX(${card.slide}px)`
       const open = clamp(-card.slide / 148)

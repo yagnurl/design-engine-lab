@@ -6,7 +6,7 @@ iPhone kilit ekranı her zamanki gibi davranır. Tek fark, toplu silmenin bir ar
 - Sola çekince Options ve Clear çıkar; sonuna kadar çekince bildirim silinir.
 - Sağ üstteki ✕ önce Clear olur, ona basınca ekranın altından silecek çıkıp hepsini süpürür.
 - Silecek çalışırken tutup kendin sürebilirsin.
-- Ekran boşalınca Software Update bildirimi gelir. Silsen de geri gelir.
+- Ekran boşalınca Software Update bildirimi gelir ve iki kez titrer. Silsen de geri gelir.
 
 | Dosya | İçinde |
 | --- | --- |
