@@ -1,0 +1,59 @@
+.lace,
+.lace-view {
+  position: absolute;
+  inset: 0;
+}
+
+.lace-view {
+  touch-action: manipulation;
+}
+
+.lace-view canvas {
+  display: block;
+}
+
+.lace-controls {
+  position: absolute;
+  z-index: 3;
+  right: clamp(16px, 2.4vw, 32px);
+  bottom: clamp(16px, 2.4vw, 32px);
+  display: flex;
+  gap: 8px;
+}
+
+.lace-controls button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff4ea;
+  color: #5a0a1b;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Full screen is the saver itself, so everything but the way out steps aside. */
+.stage:has(.lace[data-full='true']) > :is(nav, footer) {
+  visibility: hidden;
+}
+
+.lace[data-full='true'] .lace-controls:not(:hover, :focus-within) {
+  opacity: 0;
+}
+
+@media (max-width: 640px) {
+  .lace-controls {
+    right: auto;
+    left: 16px;
+    top: 68px;
+    bottom: auto;
+  }
+}
+
+/* A tall window can't show a wide screen edge to edge. */
+@media (max-aspect-ratio: 1 / 1) {
+  .lace[data-full='false'] .lace-controls button:last-child {
+    display: none;
+  }
+}

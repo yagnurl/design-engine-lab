@@ -1,32 +1,43 @@
-# The Design Engine Lab 🧠✨
+# Design Engine Lab
 
-This repository is a dedicated space for the **"1% Difference"**—the subtle design and engineering choices that transform a standard UI into a premium user experience. This is the official code companion to my Instagram series.
+Gündelik arayüzler, gerçek malzemelerle. Her parça tek bir fikri anlatır ve kendi klasöründe tek başına durur.
 
-> **Motto:** Code isn't just for functionality; it's for feeling.
+| Parça | Ne anlatıyor | Teknik |
+| :-- | :-- | :-- |
+| [Dantel ekran koruyucu](src/pieces/lace) | Kullanılmayan ekranın üstü örtülür. | Three.js, kumaş simülasyonu |
 
----
+## Çalıştırmak
 
-## 🛠 Tech Stack
-- **Framework:** React
-- **Styling:** Tailwind CSS
-- **Motion:** Framer Motion
-- **Language:** TypeScript / JavaScript
+```bash
+npm install
+npm run dev
+```
 
----
+`npm run build` tipleri denetler ve statik siteyi `dist/` klasörüne yazar.
 
-## 📺 Episodes & Source Code
+## Klasör düzeni
 
-| Episode | Topic | Folder | Video |
-| :--- | :--- | :--- | :--- |
-| **01** | **Spring Physics & Card Interaction** | [`/01-spring-card`](./01-spring-card) | [Watch Here](instagram_link_placeholder) |
-| **02** | *Coming Soon...* | `-` | `-` |
+```
+src/
+  pieces/<parça>/   her animasyon kendi klasöründe
+  lab/              ortak araçlar: döngü, ışık, kamera
+  gallery/          ana sayfa ve parça sayfası
+```
 
----
+- Parçalar birbirinin kodunu kullanmaz. Biri silinince diğerleri çalışmaya devam eder.
+- Kod, ancak ikinci bir parçada da gerekince `lab/` klasörüne taşınır.
 
-## 🚀 Getting Started
+## Yeni parça eklemek
 
-Each folder is a standalone component. To explore a specific episode:
+`src/pieces/<ad>/` klasörünü aç ve içine şunları koy:
 
-1. **Clone the repo:**
-   ```bash
-   git clone [https://github.com/yagnurtetikcan/the-1-percent-difference.git](https://github.com/yagnurtetikcan/the-1-percent-difference.git)
+- `README.md`: hikâyesi
+- `meta.ts`: başlık, tek cümle, renkler, tarih
+- `index.tsx`: bileşen
+- `poster.jpg`: galeri kapağı
+
+Galeri klasörü kendisi bulur. Parçanın adresi `#<ad>` olur.
+
+## Video çekmek
+
+Adrese `?capture` eklenince (`/?capture#lace`) animasyon durur ve `window.__step(saniye)` çağrısını bekler. Böylece bir betik her kare için ekran görüntüsü alıp akıcı bir video çıkarabilir.
