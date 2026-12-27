@@ -1,0 +1,18 @@
+.records,
+.records-view {
+  position: absolute;
+  inset: 0;
+}
+
+.records-view canvas {
+  display: block;
+}
+
+/* A warm room falls off into shadow at the edges. */
+.records::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 95% at 50% 42%, transparent 55%, rgba(8, 5, 2, 0.55));
+}
