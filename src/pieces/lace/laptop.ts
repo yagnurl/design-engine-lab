@@ -30,44 +30,22 @@ const slab = (w: number, h: number, r: number, depth: number, bevel: number) => 
   }).translate(0, 0, bevel)
 }
 
-/** The desktop: poppies on a hill at dusk, a menu bar and a dock. */
+/** A quiet, almost white desktop, just deep enough for white thread to show on it. */
 function drawDesktop(c: CanvasRenderingContext2D, w: number, h: number, chrome: boolean) {
-  const sky = c.createLinearGradient(0, 0, 0, h)
-  sky.addColorStop(0, '#12246e')
-  sky.addColorStop(0.5, '#3a3fae')
-  sky.addColorStop(1, '#e8607a')
-  c.fillStyle = sky
+  const paper = c.createLinearGradient(0, 0, w * 0.4, h)
+  paper.addColorStop(0, '#b6b7b4')
+  paper.addColorStop(1, '#d7d6d2')
+  c.fillStyle = paper
   c.fillRect(0, 0, w, h)
-  const sun = c.createRadialGradient(w * 0.72, h * 0.62, 0, w * 0.72, h * 0.62, h * 0.62)
-  sun.addColorStop(0, 'rgba(255, 196, 120, 0.95)')
-  sun.addColorStop(0.24, 'rgba(255, 150, 110, 0.6)')
-  sun.addColorStop(1, 'rgba(255, 120, 120, 0)')
-  c.fillStyle = sun
-  c.fillRect(0, 0, w, h)
-  const hill = (y: number, swell: number, phase: number, from: string, to: string) => {
-    const g = c.createLinearGradient(0, h * (y - swell), 0, h)
-    g.addColorStop(0, from)
-    g.addColorStop(1, to)
-    c.fillStyle = g
-    c.beginPath()
-    c.moveTo(0, h)
-    for (let x = 0; x <= w; x += 8)
-      c.lineTo(x, h * (y + swell * Math.sin((x / w) * 4.4 + phase) + swell * 0.3 * Math.sin((x / w) * 11 + phase)))
-    c.lineTo(w, h)
-    c.fill()
-  }
-  hill(0.7, 0.06, 0.4, '#7a3b9e', '#4a2378')
-  hill(0.79, 0.07, 2.6, '#4b2a86', '#2a1a5e')
-  hill(0.9, 0.05, 4.4, '#251a5c', '#120e3a')
 
   if (!chrome) return
-  c.fillStyle = 'rgba(255, 255, 255, 0.16)'
+  c.fillStyle = 'rgba(255, 255, 255, 0.45)'
   c.fillRect(0, 0, w, h * 0.036)
-  c.fillStyle = '#fff'
-  c.font = `600 ${h * 0.0185}px "Schibsted Grotesk Variable", system-ui, sans-serif`
+  c.fillStyle = '#2c2c2e'
+  c.font = `500 ${h * 0.0185}px "Schibsted Grotesk Variable", system-ui, sans-serif`
   c.textBaseline = 'middle'
   let x = w * 0.018
-  for (const word of ['Lab', 'Dosya', 'Düzen', 'Görünüm', 'Pencere', 'Yardım']) {
+  for (const word of ['Lab', 'Dosya', 'Düzen', 'Görünüm']) {
     c.fillText(word, x, h * 0.019)
     x += c.measureText(word).width + w * 0.016
   }
@@ -78,15 +56,15 @@ function drawDesktop(c: CanvasRenderingContext2D, w: number, h: number, chrome: 
     h * 0.019,
   )
   c.textAlign = 'left'
-  const icons = ['#ff5a3c', '#ffb520', '#2fbf71', '#1fa2ff', '#7b5cff', '#ff5fa2', '#f4f1ea', '#20242c']
-  const size = h * 0.062
+  const icons = ['#3a3a3c', '#636366', '#8e8e93', '#aeaeb2', '#f2f2f4']
+  const size = h * 0.055
   const pad = h * 0.012
   const dock = icons.length * (size + pad) + pad
   const left = (w - dock) / 2
-  const top = h * 0.985 - size - pad * 2
-  c.fillStyle = 'rgba(255, 255, 255, 0.26)'
+  const top = h * 0.98 - size - pad * 2
+  c.fillStyle = 'rgba(255, 255, 255, 0.55)'
   c.beginPath()
-  c.roundRect(left, top, dock, size + pad * 2, h * 0.026)
+  c.roundRect(left, top, dock, size + pad * 2, h * 0.024)
   c.fill()
   icons.forEach((color, i) => {
     c.fillStyle = color
@@ -142,15 +120,11 @@ export function createLaptop() {
   awake.position.set(0, SCREEN.y, 0.001)
   const shade = new THREE.Mesh(
     new THREE.PlaneGeometry(LID.width - 0.05, LID.height - 0.05),
-    new THREE.ShadowMaterial({ color: '#05031c', opacity: 0.62 }),
+    new THREE.ShadowMaterial({ color: '#2b2a2f', opacity: 0.34 }),
   )
   shade.position.set(0, LID.height / 2, 0.003)
   shade.receiveShadow = true
   lid.add(asleep, awake, shade)
-
-  const notch = add(lid, new THREE.ShapeGeometry(roundedRect(0.52, 0.13, 0.04)), black)
-  notch.position.set(0, SCREEN.y + SCREEN.height / 2 - 0.045, 0.002)
-  notch.castShadow = false
 
   // Deck
   const deck = add(root, slab(LID.width, DECK.length, 0.15, 0.14, 0.02), aluminium)
@@ -197,7 +171,7 @@ export function createLaptop() {
     lid,
     setAwake(amount: number) {
       awake.material.opacity = amount
-      const dim = 0.72 + 0.28 * amount
+      const dim = 0.9 + 0.1 * amount
       asleep.material.color.setScalar(dim)
     },
   }

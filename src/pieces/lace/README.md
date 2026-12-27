@@ -15,7 +15,7 @@ Türkiye'de pek çok evde televizyonun üstü, kullanılmadığında üçgen bir
 
 | Dosya | Görevi |
 | :-- | :-- |
-| `motifs/crochet.ts` | Dantelin deseni |
+| `motifs/televizyon.ts` | Dantelin deseni: eski televizyon örtüsü (küçük çiçekler, kare boşluklar, fistolu kenar) |
 | `yarn.ts` | İlmekler: zincir, trabzan, pikot. Deseni renk ve kabartma dokusuna çevirir |
 | `cloth.ts` | Kumaş fiziği |
 | `laptop.ts` | Bilgisayar ve masaüstü resmi |

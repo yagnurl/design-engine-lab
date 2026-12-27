@@ -5,8 +5,8 @@ const meta: PieceMeta = {
   line: 'Kullanılmayan ekranın üstü örtülür.',
   hint: 'Danteli tut, çekiştir, ekrandan al. Bırakırsan geri örtülür.',
   date: '2026-12-27',
-  background: '#a3122f',
-  ink: '#fff4ea',
+  background: '#f4f3f0',
+  ink: '#1c1c1e',
 }
 
 export default meta

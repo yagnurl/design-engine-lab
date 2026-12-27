@@ -4,7 +4,7 @@ import { lerp } from '../../lab/motion'
  * Lace units: the triangle's top edge runs from (-1, 0) to (1, 0) and its tip
  * points down to (0, 1). BOUNDS leaves room around it for scallops.
  */
-export const BOUNDS = { left: -1.14, right: 1.14, top: -0.05, bottom: 1.17 }
+export const BOUNDS = { left: -1.1, right: 1.1, top: -0.04, bottom: 1.12 }
 
 export type Point = [number, number]
 
@@ -89,10 +89,10 @@ export function crochet(motif: Motif, width: number) {
   const strand = (path: Point[], w = THREAD) => {
     // Shade whatever this thread crosses over, so crossings read as over and under.
     colour.c.globalCompositeOperation = 'source-atop'
-    trace(colour.c, path, w * 1.7, 'rgba(96, 72, 48, 0.2)')
+    trace(colour.c, path, w * 1.7, 'rgba(60, 62, 70, 0.3)')
     colour.c.globalCompositeOperation = 'source-over'
-    trace(colour.c, path, w, '#e9e0d0')
-    trace(colour.c, path, w * 0.62, '#fbf6ec')
+    trace(colour.c, path, w, '#cfd0d0')
+    trace(colour.c, path, w * 0.72, '#fdfdfc')
 
     relief.c.globalCompositeOperation = 'source-over'
     for (let i = 0; i < 6; i++) {
@@ -103,7 +103,7 @@ export function crochet(motif: Motif, width: number) {
 
     // Twist of the plies
     for (const { c, style } of [
-      { c: colour.c, style: 'rgba(120, 96, 70, 0.2)' },
+      { c: colour.c, style: 'rgba(90, 92, 98, 0.16)' },
       { c: relief.c, style: 'rgba(0, 0, 0, 0.26)' },
     ]) {
       c.lineCap = 'butt'

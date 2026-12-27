@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { crochetCorner } from './motifs/crochet'
+import { televisionCover } from './motifs/televizyon'
 import { type LaceScene, mountLace } from './scene'
 import './lace.css'
 
-export default function Lace({ motif = crochetCorner }) {
+export default function Lace({ motif = televisionCover }) {
   const host = useRef<HTMLDivElement>(null)
   const scene = useRef<LaceScene>(null)
   const [covered, setCovered] = useState(false)

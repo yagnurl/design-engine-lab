@@ -5,8 +5,8 @@ import { Cloth } from './cloth'
 import { DECK, HINGE, LID, SCREEN, createLaptop } from './laptop'
 import { BOUNDS, type Motif, crochet } from './yarn'
 
-const SIZE = 2.18 // world size of one lace unit
-const COLS = 46
+const SIZE = 1.55 // world size of one lace unit
+const COLS = 36
 const PITCH = ((BOUNDS.right - BOUNDS.left) * SIZE) / COLS
 const ROWS = Math.ceil(((BOUNDS.bottom - BOUNDS.top) * SIZE) / PITCH)
 const GATHER = 0.935 // the top edge is laid slightly loose, which makes the folds
@@ -35,14 +35,14 @@ export function mountLace(
 
   const table = new THREE.Mesh(
     new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2),
-    new THREE.ShadowMaterial({ color: '#2b0610', opacity: 0.4 }),
+    new THREE.ShadowMaterial({ color: '#4a463f', opacity: 0.09 }),
   )
   table.receiveShadow = true
   studio.scene.add(table)
 
   studio.key.position.set(-3.6, 7.2, 7.5)
   studio.key.target.position.set(0, 1.6, 0.6)
-  studio.key.shadow.radius = 3.2
+  studio.key.shadow.radius = 5
   studio.key.shadow.blurSamples = 14
   studio.key.shadow.normalBias = 0.012
   Object.assign(studio.key.shadow.camera, { left: -3.9, right: 3.9, top: 3.4, bottom: -3.4, near: 2, far: 18 })
@@ -50,10 +50,10 @@ export function mountLace(
   // --- Views ---------------------------------------------------------------
   const elevation = 0.12
   const desk: View = {
-    target: new THREE.Vector3(0, 1.28, 0.7),
+    target: new THREE.Vector3(0, 1.45, 0.7),
     from: new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)),
-    width: 6.5,
-    height: 6,
+    width: 7.4,
+    height: 7.6,
     fit: 'contain',
   }
   const saver: View = {
@@ -79,7 +79,7 @@ export function mountLace(
   const inside = (c: number, r: number) => {
     const x = Math.abs(BOUNDS.left + (c * PITCH) / SIZE)
     const y = BOUNDS.top + (r * PITCH) / SIZE
-    return x + y < 1.24
+    return x + y < 1.15
   }
   const cloth = new Cloth(COLS, ROWS, PITCH, inside, {
     top: LID.height,
@@ -113,7 +113,7 @@ export function mountLace(
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 1), 20)
   const cotton = new THREE.MeshPhysicalMaterial({
     map,
-    color: new THREE.Color(1.14, 1.13, 1.12),
+    color: new THREE.Color(1.06, 1.06, 1.06),
     normalMap: texture(normal, false),
     normalScale: new THREE.Vector2(0.9, 0.9),
     roughness: 0.92,
@@ -215,7 +215,7 @@ export function mountLace(
   }
 
   // --- The hand ------------------------------------------------------------
-  const HOLD = 0.2 // radius of cloth gathered between the fingers
+  const HOLD = 0.17 // radius of cloth gathered between the fingers
   /** Points in the hand, with where each sits relative to the fingertips. */
   const held = new Map<number, THREE.Vector3>()
   const hand = new THREE.Vector3()
@@ -276,13 +276,13 @@ export function mountLace(
     host.style.cursor = hit ? 'grab' : ''
     if (!hit) return
     const at = lid.worldToLocal(hit.point)
-    const scale = 0.0009
+    const scale = 0.00016
     cloth.brush(
       at.x,
       at.y,
       clamp(e.movementX, -30, 30) * scale,
       clamp(-e.movementY, -30, 30) * scale,
-      0.5,
+      0.28,
     )
     sleeping = false
   }
