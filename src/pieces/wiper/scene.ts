@@ -12,8 +12,8 @@ const PIVOT = { x: W / 2, y: H + 62 }
 const BLADE = { from: 92, to: 690, half: 7 }
 const REST = -112
 const FAR = 104
-const OUT = 3.3 // seconds across
-const BACK = 2.7 // seconds home
+const OUT = 2.6 // seconds across
+const BACK = 2.1 // seconds home
 
 interface Card {
   note: Note
