@@ -22,3 +22,12 @@ npx remotion render WiperDemo out/silecek.mp4
 ```
 
 `capture-wiper.cjs` telefonu iki kat çözünürlükte çeker ve parmağın yerini `public/footage-wiper/track.json` dosyasına yazar. `src/WiperDemo.tsx` dokunma noktasını ve silecek çalışırkenki hafif yaklaşmayı ekler.
+
+## Beğeni videosu
+
+```bash
+node capture-like.cjs
+npx remotion render LikeDemo out/begeni.mp4
+```
+
+`capture-like.cjs` kalbin işlenişini kare kare çeker ve imlecin yerini `public/footage-like/track.json` dosyasına yazar. `src/LikeDemo.tsx` imleci üstüne çizer.
