@@ -12,8 +12,14 @@ const PIVOT = { x: W / 2, y: H + 62 }
 const BLADE = { from: 92, to: 690, half: 7 }
 const REST = -112
 const FAR = 104
-const OUT = 1.9 // seconds across
-const BACK = 1.5 // seconds home
+// One Clear is a few strokes, like the real thing: [where to, seconds]. The first throws
+// everything off; the two short ones stay where the narrow glass can show the whole blade.
+const STROKES: [number, number][] = [
+  [52, 1.4],
+  [-34, 1],
+  [34, 0.9],
+  [REST, 1.3],
+]
 
 interface Card {
   note: Note
@@ -152,7 +158,7 @@ export function mountWiper(host: HTMLElement): WiperScene {
   let angle = REST
   let speed = 0 // degrees a second
   let drive: 'rest' | 'auto' | 'held' = 'rest'
-  let leg = { from: REST, to: FAR, seconds: OUT, t: 0 }
+  let leg = { from: REST, to: REST, seconds: 1, t: 0 }
   let armed = false
 
   const arm = (on: boolean) => {
@@ -160,18 +166,22 @@ export function mountWiper(host: HTMLElement): WiperScene {
     clear.textContent = on ? 'Clear' : '✕'
     clear.classList.toggle('armed', on)
   }
-  const go = (to: number, seconds: number) => {
+  /** Strokes still to come after the current one. */
+  let next: [number, number][] = []
+  const go = (strokes: [number, number][]) => {
+    const [[to, seconds], ...rest] = strokes
+    next = rest
     leg = { from: angle, to, seconds, t: 0 }
     drive = 'auto'
   }
   clear.addEventListener('click', () => {
     if (!armed) return arm(true)
     arm(false)
-    if (drive === 'rest') go(FAR, OUT)
+    if (drive === 'rest') go(STROKES)
   })
 
   /** Shoves a card out of the blade's way, turning it as a real push would. */
-  const sweep = (card: Card, way: number) => {
+  const sweep = (card: Card, way: number, dt: number) => {
     const a = (angle * Math.PI) / 180
     const dir = { x: Math.sin(a), y: -Math.cos(a) }
     const n = { x: Math.cos(a) * way, y: Math.sin(a) * way }
@@ -207,9 +217,10 @@ export function mountWiper(host: HTMLElement): WiperScene {
     card.y += n.y * deepest
     const spin = clamp((lever / touches) * deepest * 0.0022, -5, 5)
     card.angle += spin
-    card.vx = n.x * deepest * 60
-    card.vy = n.y * deepest * 60
-    card.turn = spin * 40
+    // Speed comes from the push and the time it took, so slow motion throws them the same way.
+    card.vx = (n.x * deepest) / dt
+    card.vy = (n.y * deepest) / dt
+    card.turn = (spin * 0.66) / dt
   }
 
   // --- The hand ------------------------------------------------------------
@@ -260,9 +271,8 @@ export function mountWiper(host: HTMLElement): WiperScene {
   }
   const up = () => {
     if (grip?.kind === 'wiper') {
-      // Finish the pass if anything is left in the way, otherwise park.
-      if (cards.length) go(FAR, OUT * clamp((FAR - angle) / (FAR - REST), 0.3, 1))
-      else go(REST, BACK * clamp((angle - REST) / (FAR - REST), 0.3, 1))
+      // Finish the stroke if anything is left in the way, otherwise park.
+      go(cards.length ? STROKES : STROKES.slice(-1))
     }
     if (grip?.kind === 'card' && cards.includes(grip.card) && grip.card.mode === 'list') {
       const { card } = grip
@@ -289,7 +299,7 @@ export function mountWiper(host: HTMLElement): WiperScene {
       // Half way between linear and eased, the way a motor pulls a blade.
       angle = leg.from + (leg.to - leg.from) * (leg.t * 0.35 + smooth(leg.t) * 0.65)
       if (leg.t === 1) {
-        if (leg.to === FAR) go(REST, BACK)
+        if (next.length) go(next)
         else drive = 'rest'
       }
     } else target = angle
@@ -299,7 +309,7 @@ export function mountWiper(host: HTMLElement): WiperScene {
     let row = 0
     for (const card of [...cards]) {
       card.age += dt
-      if (Math.abs(angle - before) > 0.01) sweep(card, way)
+      if (Math.abs(angle - before) > 0.01) sweep(card, way, dt)
       if (card.mode === 'swept') {
         card.vy += 2300 * dt
         card.vx *= Math.pow(0.35, dt)

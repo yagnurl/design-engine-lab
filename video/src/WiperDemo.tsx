@@ -3,7 +3,7 @@ import track from "../public/footage-wiper/track.json";
 
 /**
  * The wiper piece as if recorded from a phone: the captured frames, a touch dot
- * where the finger is, and one gentle push in while the wiper works.
+ * where the finger is, and a push in while the wiper works.
  */
 export const WiperDemo: React.FC = () => {
   const frame = useCurrentFrame();
@@ -15,8 +15,8 @@ export const WiperDemo: React.FC = () => {
     <AbsoluteFill style={{ backgroundColor: "#f4f3f0" }}>
       <AbsoluteFill
         style={{
-          transformOrigin: "50% 52%",
-          scale: interpolate(frame, [5.9 * fps, 7 * fps, 8 * fps, 9.2 * fps], [1, 1.16, 1.16, 1], {
+          transformOrigin: "50% 50%",
+          scale: interpolate(frame, [5 * fps, 6.4 * fps, 11 * fps, 12.6 * fps], [1, 1.22, 1.22, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
             easing: Easing.inOut(Easing.ease),

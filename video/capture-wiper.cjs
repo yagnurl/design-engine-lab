@@ -9,20 +9,21 @@ const dry = process.argv[2] === 'dry'
 const FPS = 30
 const W = 1920
 const H = 1080
-const END = 13.3
+const END = 17.2
 
 // The story: notifications arrive, one is swiped away as usual, then Clear calls the wiper,
-// and the update comes back to say it will wait.
+// which gets most of the running time, and the update comes back to say it will wait.
 // The finger, as [seconds, x, y, opacity] in the points of the phone's screen.
 const FINGER = [
-  [0, 440, 640, 0], [3.0, 440, 640, 0], [3.7, 320, 384, 1], [3.9, 320, 384, 1], [4.5, 60, 384, 1],
-  [4.7, 100, 390, 1], [5.3, 361, 235, 1], [5.95, 361, 235, 1], [6.3, 350, 235, 1], [6.9, 440, 420, 0],
-  [10.8, 440, 560, 0], [11.6, 285, 345, 1], [12.1, 285, 345, 1], [12.9, 420, 600, 0], [END, 440, 640, 0],
+  [0, 440, 640, 0], [2.0, 440, 640, 0], [2.7, 320, 384, 1], [2.85, 320, 384, 1], [3.45, 60, 384, 1],
+  [3.7, 100, 390, 1], [4.3, 361, 235, 1], [5.05, 361, 235, 1], [5.35, 350, 235, 1], [5.9, 440, 420, 0],
+  [14.9, 440, 560, 0], [15.7, 285, 345, 1], [16.2, 285, 345, 1], [17.0, 420, 600, 0], [END, 440, 640, 0],
 ]
 // When the finger is on the glass.
-const DOWN = [[3.85, 4.55], [5.35, 5.55], [5.8, 6.0]]
-// The wiper's way home happens off the glass, so that wait runs a little fast.
-const HURRY = { from: 7.9, to: 9.6, speed: 1.7 }
+const DOWN = [[2.8, 3.5], [4.4, 4.6], [4.9, 5.1]]
+// How fast the piece's clock runs from each moment on: a brisk start, the wiper in slow
+// motion while it crosses, and nothing lingering after it.
+const SPEED = [[0, 1.6], [2.2, 1], [5.6, 0.2], [8.1, 0.8], [12.7, 1.2], [14.2, 1]]
 
 ;(async () => {
   fs.mkdirSync(out, { recursive: true })
@@ -63,7 +64,7 @@ const HURRY = { from: 7.9, to: 9.6, speed: 1.7 }
       await (down ? page.mouse.down() : page.mouse.up())
     }
     const save = !dry || f % 15 === 0
-    const speed = t >= HURRY.from && t < HURRY.to ? HURRY.speed : 1
+    const speed = SPEED.findLast(([from]) => t >= from)[1]
     await page.evaluate(([s, draw]) => window.__step(s, draw), [speed / FPS, save])
     track.push({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, opacity, down })
     if (save) {
