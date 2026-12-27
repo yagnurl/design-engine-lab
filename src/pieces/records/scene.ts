@@ -1,16 +1,16 @@
 import * as THREE from 'three'
-import { prefersReducedMotion, runLoop, smooth } from '../../lab/motion'
+import { clamp, prefersReducedMotion, runLoop, smooth } from '../../lab/motion'
 import { type View, createStudio } from '../../lab/studio'
-import { PLATTER, SLEEVE, createPlayer } from './player'
+import { PLATTER, createPlayer } from './player'
 import { createTurntableSound } from './tunes'
 
 const FLIGHT = 1.35 // seconds from sleeve to platter
-const RISE = 1.4 // how far a record slides up before it is clear of its sleeve
+const RISE = 1.25 // how far a record slides up before it is clear of its sleeve
 const SPIN = 3.5 // radians a second, about 33 turns a minute
 const ARM_REST = 0.56
 const ARM_PLAY = 0
 const FIRST = 2.5 // seconds before an untouched page starts playing records by itself
-const EACH = 7 // and how long each one stays on
+const EACH = 8 // and how long each one stays on
 
 interface Flight {
   t: number
@@ -19,13 +19,14 @@ interface Flight {
   to: 'platter' | 'sleeve'
   from: THREE.Vector3
   tilt: number
+  yaw: number
 }
 
 export function mountRecords(host: HTMLElement) {
   const calm = prefersReducedMotion()
   let dirty = true
   const studio = createStudio(host, () => (dirty = true))
-  const { root, sleeves, deck, arm } = createPlayer()
+  const { root, sleeves, deck, arm, arrange, home } = createPlayer()
   studio.scene.add(root)
   studio.scene.environmentIntensity = 0.7
 
@@ -36,14 +37,14 @@ export function mountRecords(host: HTMLElement) {
   studio.key.shadow.radius = 6
   studio.key.shadow.blurSamples = 20
   studio.key.shadow.normalBias = 0.02
-  Object.assign(studio.key.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 1, far: 30 })
+  Object.assign(studio.key.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 1, far: 32 })
 
-  const elevation = 0.2
+  const elevation = 0.24
   const view: View = {
-    target: new THREE.Vector3(0, -0.35, 0.5),
+    target: new THREE.Vector3(0, -0.45, 0),
     from: new THREE.Vector3(0, Math.sin(elevation), Math.cos(elevation)),
-    width: 10.8,
-    height: 7.4,
+    width: 9.8,
+    height: 7,
     fit: 'contain',
   }
 
@@ -57,11 +58,17 @@ export function mountRecords(host: HTMLElement) {
   let lift = 0
   let touched = false
   let idle = EACH - FIRST
+  const count = sleeves.length
+  let at = 0 // where the carousel is, in sleeves; fractions are between two
+  let goal = 0 // where it is heading
+  let due = false // the front record still has to be put on
+  let wheeled = 0
+  const front = () => ((Math.round(at) % count) + count) % count
 
   // --- Moving records ------------------------------------------------------
   const send = (i: number, to: Flight['to'], wait = 0) => {
     const { record } = sleeves[i]
-    flights.set(i, { t: 0, wait, to, from: record.position.clone(), tilt: record.rotation.x })
+    flights.set(i, { t: 0, wait, to, from: record.position.clone(), tilt: record.rotation.x, yaw: record.rotation.y })
   }
   const takeOff = () => {
     if (current === null) return 0
@@ -79,122 +86,170 @@ export function mountRecords(host: HTMLElement) {
     current = i
     send(i, 'platter', wait)
   }
+  /** Turns the carousel to `to`; whatever stops in front gets played. */
+  const turnTo = (to: number) => {
+    goal = to
+    due = true
+  }
 
   const curve = new THREE.CubicBezierCurve3()
-  /** Places a record `u` of the way along its flight. */
+  const house = new THREE.Vector3()
+  /** Places a record `u` of the way along its flight. Its sleeve may be moving meanwhile. */
   const fly = (i: number, flight: Flight, u: number) => {
-    const { record, home } = sleeves[i]
-    const mouth = home.clone().setY(home.y + RISE)
-    const atHome = flight.from.distanceTo(home) < 0.05
-    const atPlatter = flight.from.distanceTo(PLATTER) < 0.05
+    const { record, holder } = sleeves[i]
+    home(i, house)
+    const mouth = house.clone().setY(house.y + RISE)
     const above = PLATTER.clone().add(new THREE.Vector3(0, 1.5, 0))
-    const rise = 0.28 // share of the flight spent sliding out of the sleeve
+    const atPlatter = flight.from.distanceTo(PLATTER) < 0.05
+    const rise = 0.28 // share of the flight spent in the sleeve's mouth
     let tilt: number
+    let yaw: number
     if (flight.to === 'platter') {
-      if (atHome && u < rise) record.position.lerpVectors(home, mouth, u / rise)
+      const tucked = flight.from.distanceTo(house) < 0.2
+      if (tucked && u < rise) record.position.lerpVectors(house, mouth, u / rise)
       else {
-        const v = atHome ? (u - rise) / (1 - rise) : u
-        const start = atHome ? mouth : flight.from
-        const lead = atHome ? mouth.clone().setY(mouth.y + 0.7) : start.clone().lerp(above, 0.3)
+        const v = tucked ? (u - rise) / (1 - rise) : u
+        const start = tucked ? mouth : flight.from
+        const lead = tucked ? mouth.clone().setY(mouth.y + 0.6) : start.clone().lerp(above, 0.3)
         curve.v0.copy(start), curve.v1.copy(lead), curve.v2.copy(above), curve.v3.copy(PLATTER)
         curve.getPoint(v, record.position)
       }
       tilt = THREE.MathUtils.lerp(flight.tilt, -Math.PI / 2, smooth((u - 0.34) / 0.56))
+      yaw = THREE.MathUtils.lerp(flight.yaw, 0, smooth((u - 0.2) / 0.5))
     } else {
-      // Home goes the same way backwards: over the mouth of the sleeve, then down into it.
       const fall = 1 - rise
       if (u < fall) {
         curve.v0.copy(flight.from)
         curve.v1.copy(atPlatter ? above : flight.from)
-        curve.v2.copy(mouth).setY(mouth.y + 0.7)
+        curve.v2.copy(mouth).setY(mouth.y + 0.6)
         curve.v3.copy(mouth)
         curve.getPoint(u / fall, record.position)
-      } else record.position.lerpVectors(mouth, home, (u - fall) / rise)
+      } else record.position.lerpVectors(mouth, house, (u - fall) / rise)
       tilt = THREE.MathUtils.lerp(flight.tilt, 0, smooth(u / 0.55))
+      yaw = THREE.MathUtils.lerp(flight.yaw, holder.rotation.y, smooth((u - 0.4) / 0.4))
     }
     record.rotation.x = tilt
+    record.rotation.y = yaw
   }
 
   // --- The hand ------------------------------------------------------------
   let grip:
-    | { kind: 'record'; i: number; x: number; y: number; moved: boolean }
+    | { kind: 'turn'; x: number; from: number; moved: boolean; speed: number; last: number; time: number; hit: number }
     | { kind: 'scratch'; angle: number; turned: number }
     | null = null
   const reach = new THREE.Vector3()
-  const held = new THREE.Plane(new THREE.Vector3(0, 0, 1), -1.3)
   const flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), -PLATTER.y)
 
   const under = (e: PointerEvent) => {
     const ray = studio.ray(e)
-    const things = sleeves.flatMap((s) => [s.sleeve, s.record])
+    const things = sleeves.flatMap((s) => [s.plate, s.record])
     const hit = ray.intersectObjects([...things, deck], true)[0]
-    if (!hit) return null
-    const i = sleeves.findIndex((s) => s.sleeve === hit.object || s.record === hit.object)
-    if (i >= 0) return { i, record: hit.object === sleeves[i].record }
+    if (!hit) return { sleeve: -1, record: -1, arm: false }
+    const record = sleeves.findIndex((s) => s.record === hit.object)
+    const sleeve = sleeves.findIndex((s) => s.plate === hit.object)
     let part: THREE.Object3D | null = hit.object
     while (part && part !== arm) part = part.parent
-    return { i: -1, arm: !!part }
+    return { sleeve: sleeve >= 0 ? sleeve : record, record, arm: !!part }
   }
   const bearing = (e: PointerEvent) => {
     const p = studio.ray(e).ray.intersectPlane(flat, reach)
     return p ? Math.atan2(p.x - PLATTER.x, p.z - PLATTER.z) : 0
   }
+  /** A drag this wide turns the carousel by one record. */
+  const stride = () => Math.max(90, host.clientWidth * 0.16)
 
-  const down = (e: PointerEvent) => {
-    // Sound may start only now, so a record already turning gets its music here.
+  /** The first touch hands the page over, and allows sound. */
+  const take = () => {
     const first = !touched
     touched = true
     sound.wake()
     if (first && playing) sound.play(current!)
+  }
+  const down = (e: PointerEvent) => {
+    take()
     const hit = under(e)
-    if (!hit) return
-    if (hit.i >= 0) {
-      if (hit.i === current && hit.record && playing) grip = { kind: 'scratch', angle: bearing(e), turned: 0 }
-      else if (hit.i !== current && !flights.has(hit.i)) grip = { kind: 'record', i: hit.i, x: e.clientX, y: e.clientY, moved: false }
-    } else if (hit.arm) takeOff()
-    if (grip) host.setPointerCapture(e.pointerId)
+    if (hit.arm) {
+      due = false
+      takeOff()
+      return
+    }
+    if (hit.record >= 0 && hit.record === current && playing) grip = { kind: 'scratch', angle: bearing(e), turned: 0 }
+    else grip = { kind: 'turn', x: e.clientX, from: at, moved: false, speed: 0, last: at, time: e.timeStamp, hit: hit.sleeve }
+    host.setPointerCapture(e.pointerId)
   }
   const move = (e: PointerEvent) => {
-    dirty = true
     if (grip?.kind === 'scratch') {
       const angle = bearing(e)
-      const turn = Math.atan2(Math.sin(angle - grip.angle), Math.cos(angle - grip.angle))
+      grip.turned += Math.atan2(Math.sin(angle - grip.angle), Math.cos(angle - grip.angle))
       grip.angle = angle
-      grip.turned += turn
-    } else if (grip?.kind === 'record') {
-      grip.moved ||= Math.hypot(e.clientX - grip.x, e.clientY - grip.y) > 8
-      if (!grip.moved) return
-      const p = studio.ray(e).ray.intersectPlane(held, reach)
-      if (!p) return
-      const { record, home } = sleeves[grip.i]
-      record.position.copy(p)
-      // It lays itself flatter the closer it gets to the turntable.
-      record.rotation.x = (-Math.PI / 2) * 0.8 * smooth((home.y - p.y) / (home.y - PLATTER.y))
+    } else if (grip) {
+      grip.moved ||= Math.abs(e.clientX - grip.x) > 6
+      if (grip.moved) {
+        at = goal = grip.from - (e.clientX - grip.x) / stride()
+        const dt = Math.max(e.timeStamp - grip.time, 8) / 1000
+        grip.speed = (at - grip.last) / dt
+        grip.last = at
+        grip.time = e.timeStamp
+        dirty = true
+      }
     }
     const hit = under(e)
-    host.style.cursor = grip ? 'grabbing' : hit && (hit.i >= 0 || hit.arm) ? (hit.i === current ? 'grab' : 'pointer') : ''
+    host.style.cursor = grip ? 'grabbing' : hit.arm || (hit.sleeve >= 0 && hit.sleeve !== front()) ? 'pointer' : 'grab'
   }
-  const up = () => {
-    if (grip?.kind === 'record') {
-      const { i, moved } = grip
-      const low = sleeves[i].record.position.y < SLEEVE.y - SLEEVE.size / 2
-      if (!moved || low) play(i)
-      else send(i, 'sleeve')
+  const up = (e: PointerEvent) => {
+    if (grip?.kind === 'turn') {
+      if (grip.moved) {
+        // A flick carries it on a little, unless the hand had already stopped.
+        const carry = e.timeStamp - grip.time < 80 ? clamp(grip.speed * 0.18, -1.5, 1.5) : 0
+        turnTo(Math.round(at + carry))
+      } else if (grip.hit >= 0) {
+        // The shortest way round to the sleeve that was touched.
+        let by = (((grip.hit - front()) % count) + count) % count
+        if (by > count / 2) by -= count
+        turnTo(Math.round(at) + by)
+      }
     }
     grip = null
     host.style.cursor = ''
+  }
+  const wheel = (e: WheelEvent) => {
+    e.preventDefault()
+    take()
+    wheeled += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+    if (Math.abs(wheeled) < 60) return
+    turnTo(Math.round(goal) + Math.sign(wheeled))
+    wheeled = 0
+  }
+  const key = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    take()
+    turnTo(Math.round(goal) + (e.key === 'ArrowRight' ? 1 : -1))
   }
   host.addEventListener('pointerdown', down)
   host.addEventListener('pointermove', move)
   host.addEventListener('pointerup', up)
   host.addEventListener('pointercancel', up)
+  host.addEventListener('wheel', wheel, { passive: false })
+  window.addEventListener('keydown', key)
 
   // --- Every step ----------------------------------------------------------
   const update = (dt: number) => {
     // Until someone touches it, the page shows itself.
     if (!touched && !calm && (idle += dt) >= EACH) {
       idle = 0
-      play(current === null ? 1 : (current + 2) % sleeves.length)
+      turnTo(current === null ? Math.round(goal) : Math.round(goal) + 1)
+    }
+
+    // The carousel eases toward its goal; a record that leaves the front goes home.
+    if (grip?.kind !== 'turn' && at !== goal) {
+      at = calm || Math.abs(goal - at) < 0.002 ? goal : at + (goal - at) * (1 - Math.exp(-dt * 7))
+      dirty = true
+    }
+    arrange(at)
+    if (current !== null && Math.abs(Math.round(at) - at) < 0.5 && front() !== current) takeOff()
+    if (due && grip?.kind !== 'turn' && Math.abs(goal - at) < 0.06) {
+      due = false
+      play(front())
     }
 
     for (const [i, flight] of flights) {
@@ -207,8 +262,14 @@ export function mountRecords(host: HTMLElement) {
       fly(i, flight, smooth(flight.t) * 0.7 + flight.t * 0.3)
       if (flight.t < 1) continue
       flights.delete(i)
-      if (flight.to === 'sleeve') sleeves[i].record.rotation.set(0, 0, 0)
+      if (flight.to === 'sleeve') sleeves[i].record.rotation.z = 0
     }
+    // Records at rest ride along with their sleeves.
+    sleeves.forEach(({ holder, record }, i) => {
+      if (i === current || flights.has(i)) return
+      home(i, record.position)
+      record.rotation.set(0, holder.rotation.y, 0)
+    })
 
     const landed = current !== null && !flights.has(current)
     // Needle over, then down, then the music.
@@ -250,6 +311,8 @@ export function mountRecords(host: HTMLElement) {
       host.removeEventListener('pointermove', move)
       host.removeEventListener('pointerup', up)
       host.removeEventListener('pointercancel', up)
+      host.removeEventListener('wheel', wheel)
+      window.removeEventListener('keydown', key)
       studio.dispose()
     },
   }

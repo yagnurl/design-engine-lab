@@ -4,7 +4,7 @@ Gündelik arayüzler, gerçek malzemelerle. Her parça tek bir fikri anlatır ve
 
 | Parça | Ne anlatıyor | Teknik |
 | :-- | :-- | :-- |
-| [Plak köşesi](src/pieces/records) | Her şarkının duvarda bir yeri var. | Three.js, kodla üretilen ses |
+| [Plak köşesi](src/pieces/records) | Hangisi öne gelirse o çalar. | Three.js, kodla üretilen ses |
 | [Bildirim sileceği](src/pieces/wiper) | Bildirimler yağdığında silecek çalışır. | DOM ve CSS |
 | [Dantel ekran koruyucu](src/pieces/lace) | Kullanılmayan ekranın üstü örtülür. | Three.js, kumaş simülasyonu |
 

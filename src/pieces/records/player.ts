@@ -1,10 +1,12 @@
 import * as THREE from 'three'
 import { RECORDS, contactShadow, cover, steel, vinyl } from './textures'
 
-export const SLEEVE = { size: 1.72, gap: 1.98, y: 1.05, z: 0.1 }
-export const DECK = new THREE.Vector3(0, -2.35, 1.2)
+export const SLEEVE = { size: 1.72, y: 0.35 }
+export const DECK = new THREE.Vector3(0, -1.9, 2)
 /** Where a record rests on the platter. */
 export const PLATTER = new THREE.Vector3(DECK.x - 0.4, DECK.y + 0.56, DECK.z)
+/** The carousel behind the turntable: an ellipse whose nearest point is straight back from it. */
+const RING = { x: 3.5, z: 2.3 }
 
 type V3 = [number, number, number]
 
@@ -31,35 +33,40 @@ export function createPlayer() {
   }
   const rod = (r: number, length: number, r2 = r) => new THREE.CylinderGeometry(r, r2, length, 48)
 
-  // Shadows only, so the page itself is the wall and the table.
-  const shade = new THREE.ShadowMaterial({ opacity: 0.16 })
-  // The wall ends where the turntable stands, so its shadow does not spill below it.
-  add(new THREE.PlaneGeometry(30, 12), shade, [0, DECK.y + 6, 0]).castShadow = false
-  // A soft patch under the turntable, so it rests on something without drawing a table.
-  const contact = new THREE.Mesh(new THREE.PlaneGeometry(5, 3), new THREE.MeshBasicMaterial({ map: contactShadow(), transparent: true, depthWrite: false }))
-  contact.position.set(DECK.x, DECK.y, DECK.z)
-  contact.rotation.x = -Math.PI / 2
-  root.add(contact)
+  // A soft patch under each thing, so it rests on something without drawing a table.
+  const patch = new THREE.MeshBasicMaterial({ map: contactShadow(), transparent: true, depthWrite: false })
+  const shadow = (w: number, h: number, at: V3, parent: THREE.Object3D) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), patch)
+    mesh.position.set(...at)
+    mesh.rotation.x = -Math.PI / 2
+    parent.add(mesh)
+  }
+  shadow(5, 3, [DECK.x, DECK.y, DECK.z], root)
 
   const sleeves = RECORDS.map((_, i) => {
-    const x = (i - 2) * SLEEVE.gap
     const art = cover(i)
     const face = standard({ map: art, bumpMap: art, bumpScale: 1.5, metalness: 0.7, roughness: 0.42 })
     const edge = satin
-    const sleeve = add(new THREE.BoxGeometry(SLEEVE.size, SLEEVE.size, 0.07), [edge, edge, edge, edge, face, edge], [x, SLEEVE.y, SLEEVE.z])
+    const holder = new THREE.Group()
+    root.add(holder)
+    const plate = add(new THREE.BoxGeometry(SLEEVE.size, SLEEVE.size, 0.07), [edge, edge, edge, edge, face, edge], [0, 0, 0], undefined, holder)
+    shadow(2.5, 1, [0, -SLEEVE.size / 2 - 0.12, 0], holder)
 
     const record = add(new THREE.CircleGeometry(0.8, 96), standard({ map: vinyl(i), roughness: 0.3, metalness: 0.75, side: THREE.DoubleSide }), [0, 0, 0])
-    // Its own steel ledge, with a lip and two brackets.
-    const top = SLEEVE.y - SLEEVE.size / 2
-    add(new THREE.BoxGeometry(SLEEVE.size + 0.12, 0.06, 0.42), brushed, [x, top - 0.03, 0.21])
-    add(new THREE.BoxGeometry(SLEEVE.size + 0.12, 0.13, 0.035), brushed, [x, top + 0.005, 0.4])
-    for (const side of [-0.62, 0.62]) add(new THREE.BoxGeometry(0.06, 0.13, 0.3), dark, [x + side, top - 0.12, 0.15])
-
-    /** Where it waits: tucked in the sleeve, showing a little above it. */
-    const home = new THREE.Vector3(x, SLEEVE.y + 0.27, SLEEVE.z - 0.055)
-    record.position.copy(home)
-    return { sleeve, record, home }
+    return { holder, plate, record }
   })
+
+  /** Turns the carousel so that sleeve `at` (which may lie between two) is in front. */
+  const arrange = (at: number) =>
+    sleeves.forEach(({ holder }, i) => {
+      const a = ((i - at) * Math.PI * 2) / sleeves.length
+      holder.position.set(Math.sin(a) * RING.x, SLEEVE.y, (Math.cos(a) - 1) * RING.z)
+      holder.rotation.y = Math.sin(a) * 0.45
+      holder.updateMatrixWorld()
+    })
+
+  /** Where record `i` waits: tucked in its sleeve, showing a little above it. */
+  const home = (i: number, out: THREE.Vector3) => sleeves[i].holder.localToWorld(out.set(0, 0.27, -0.055))
 
   const deck = new THREE.Group()
   deck.position.copy(DECK)
@@ -85,5 +92,5 @@ export function createPlayer() {
   add(rod(0.09, 0.16), dark, [0.03, 0.77, -0.19], [Math.PI / 2, 0, 0.15], arm)
   add(new THREE.BoxGeometry(0.19, 0.08, 0.12), dark, [-0.9, 0.65, 0.95], [0, 0.7, 0], arm)
 
-  return { root, sleeves, deck, arm }
+  return { root, sleeves, deck, arm, arrange, home }
 }
